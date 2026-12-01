@@ -224,7 +224,7 @@ const multiply = (listOfObjects, getValue = Number) =>
 /** TODO */
 const Enum = class {
   constructor(...names) {
-    if (names.length === 1 && isIterable(names[0])) {
+    if (names.length === 1 && typeof names[0] !== 'string') {
       names = names[0]
     }
     for (const name of names) {
@@ -233,17 +233,19 @@ const Enum = class {
     return Object.freeze(this)
   }
 
-  const exclude = ['entries', 'match']
   *entries() {
+    const exclude = ['entries', 'match']
     yield* Object.entries(this).filter(([key, value]) => !exclude.includes(key))
   }
   
   match(matchAgainst, cases = {}, defaultCase) {
-    const err = (case) => Error(`Non-exhaustive match: ${case} is unaccounted for with no defaultCase`)
+    const err = (caseName) => {
+      throw Error(`Non-exhaustive match: ${caseName} is unaccounted for with no defaultCase`)
+    }
     let returnValue
     let matched = false
     for (const [name, sym] of this.entries()) {
-      const exec = cases[sym] ?? defaultCase ?? throw err(`'${name}'`)
+      const exec = cases[sym] ?? defaultCase ?? err(`'${name}'`)
       if (sym === matchAgainst) {
         if (matched) continue
         else {
@@ -254,7 +256,7 @@ const Enum = class {
     }
     if (matched) return returnValue
     else if (defaultCase != null) return defaultCase()
-    else throw err('symbol to match')
+    else err('symbol to match')
   }
 }
 
