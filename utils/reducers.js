@@ -3,6 +3,8 @@
   @module
 */
 
+const { anyDefault, entries } = require('./noDeps')
+
 /** Concatenates two items that may or may not be Arrays, using push instead of concat for speed. (You should probably just use Array.prototype.flat instead.) */
 const flatten = (flattened, bump, i) => {
   if (i === 1) {
@@ -45,21 +47,16 @@ const boolReduce = (func, type) => {
 
 /** A function for reducing an iterable without having to convert it to an Array first. */
 const iterReducer = (iter, func, ...initialValue) => {
-  // can't use `anyDefault` here due to a circular dependency
-  const hasInitial = initialValue.length
-  let reduced = hasInitial && initialValue[0]
-  // can't use generic `entries` function for the same reason
-  let i = 0
-  for (const item of iter) {
+  const [hasInitial, initial] = anyDefault(initialValue)
+  let reduced
+  for (const [i, item] of entries(iter)) {
     reduced =
       i === 0 ?
-        hasInitial ? func(reduced, item, i, iter) : item
+        hasInitial ? func(initial, item, i, iter) : item
       : func(reduced, item, i, iter)
-    i += 1
   }
   return reduced
 }
-
 
 /** Intended as a helper function for numbers.stdDeviation, but can also be used by itself. The function it returns is the callback for Array.prototype.reduce. */
 const diffsCalculator = (mean) => 

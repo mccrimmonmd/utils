@@ -8,6 +8,7 @@ const backToWork = require('./BACK TO WORK')
 // myself.backToWork = backToWork
 
 const { ensureIterable, isIterable } = require('./sequences')
+const { anyDefault } = require('./noDeps')
 
 /** console.dir shorthand. Also returns the printed object (instead of undefined). */
 const print = (obj, depth = null) => {
@@ -306,12 +307,6 @@ const getSorter = (sortOn, sortOrder = 'ascending') => {
   }
 }
 
-/** `Un petit` helper function for when you have a parameter that (1) could be *anything* (including undefined, null, false, empty strings and arrays, etc.), AND (2) it's optional, AND (3) you need to know whether a value was provided. One of the most common uses for this function is when you don't use the option unless it's provided, so you don't have to provide an explicit default--but if you do, it will use it. Use like so: `(some, parameters, ...withOption) => { const [ wasProvided, theResult ] = anyDefault(withOption, 42); ...` */
-const anyDefault = (param, deef) => {
-  const wasProvided = param.length > 0
-  return [ wasProvided, wasProvided ? param[0] : deef ]
-}
-
 // TODO: document, export
 const convertToString = (thing, depth = null) => {
   if (typeof thing === 'object') {
@@ -401,7 +396,6 @@ const fetchAll = async (uri, getNext, getData = (json) => json.data) => {
 }
 
 module.exports = {
-  anyDefault,
   backToWork,
   print,
   printVar,
@@ -413,7 +407,7 @@ module.exports = {
   memoize,
   timeIt,
   getSorter,
+  anyDefault,
   multilineRegex,
   fetchAll,
 }
-

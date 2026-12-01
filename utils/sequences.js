@@ -3,7 +3,8 @@
   @module
 */
 
-const { max, min, anyDefault } = require('./reducers')
+const { max, min } = require('./reducers')
+const { anyDefault, entries } = require('./noDeps')
 
 /** Python-style function for getting the length of an iterable in a null- and type-safe way (because I'm tired of writing `!arr?.length` over and over). */
 const len = (thing) =>
@@ -57,19 +58,6 @@ const zipIter = function* (iterables, ...padding) {
   while (results[padResults ? 'some' : 'every'](result => !result.done)) {
     yield results.map(result => result.done ? padWith : result.value)
     results = getNext()
-  }
-}
-
-/** A generic version of Array.prototype.entries that works with any iterable. */
-const entries = function* (iterable) {
-  if (typeof iterable.entries === 'function') return yield* iterable.entries()
-  let i = 0
-  const iterator = iterable[Symbol.iterator]()
-  let entry = iterator.next()
-  while (!entry.done) {
-    yield [i, entry.value]
-    i += 1
-    entry = iterator.next()
   }
 }
 
@@ -164,7 +152,7 @@ const findUniques = (iterable, identifier) => {
 
 /** Returns 'howMany' copies of 'item' (which can be a generator function). If 'item' is copy-by-value (e.g. a primitive), this is equivalent to Array(howMany).fill(item) */
 // TODO: refactor to accept any class with a static 'from' method (default Array)?
-const repeat = (item, howMany = 1) => Array.from({ length: howMany }, (_, i) => {
+const repeat = (item, howMany = 2) => Array.from({ length: howMany }, (_, i) => {
   if (typeof item === 'function') return item(i)
   else if (typeof item === 'object') return structuredClone(item)
   else return item
@@ -291,4 +279,3 @@ module.exports = {
   iterEqualsUnordered,
   getIter,
 }
-
