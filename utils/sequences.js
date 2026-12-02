@@ -246,6 +246,15 @@ const iterEqualsUnordered = (a, b) => {
   return a.size === bSize
 }
 
+/** Pads any two-dimensional array so all rows are the same length. */
+const rectanglify = (arr, padding) => {
+  arr = ensureArray(arr)
+  if (arr[0] == null) return [padding == null ? [] : [padding]]
+  arr = arr.map((row) => ensureArray(row))
+  const maxLength = Math.max(...arr.map((row) => row.length))
+  return arr.map((row) => row.concat(repeat(padding, maxLength - row.length)))
+}
+
 // TODO: rename, document
 // <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set#set_composition>
 const compareItersBy = (type) => (a, b) => [...new Set(a)[type](new Set(b))]
@@ -277,5 +286,6 @@ module.exports = {
   flattener,
   iterEquals,
   iterEqualsUnordered,
+  rectanglify,
   getIter,
 }
