@@ -2,7 +2,6 @@
   Functions for drawing and animating ASCII art.
   @module
 */
-const { print } = require('./meta')
 const { len, repeat } = require('./sequences')
 
 /** Prints the given string or string array to the console as ASCII art. */
@@ -32,16 +31,15 @@ const combinePics = (pictures, padding = 0) => {
   return lines.map(line => line.join(''))
 }
 
-// why didn't I name this 'rectanglify'??
 /** Pads an array of strings so all rows are the same length. */
-const makeRectangular = (picture) => {
+const makeRectangular = (picture, padding = ' ') => {
   if (typeof picture === 'string') picture = picture.split('\n')
   if (picture == null || picture.length === 0) {
-    return ['']
+    return padding == null ? [''] : [padding]
   }
   picture = picture.map(line => line ?? '')
   let maxLength = Math.max(...picture.map(line => line.length))
-  return picture.map(line => line + ' '.repeat(maxLength - line.length))
+  return picture.map(line => line + padding.repeat(maxLength - line.length))
 }
 
 /** Animates a sequence of ASCII images or image arrays with the given delay. Multiple sequences with different delays can be given as [{ frames, delay }, ...]. */
