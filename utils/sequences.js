@@ -220,15 +220,15 @@ const iterEqualsUnordered = (a, b) => {
     )
   // prematurely-optimized version:
   a = makeGroups(a)
-  let bSize = 0
+  let sameGroups = 0
   for (const val of b) {
     if (!a.has(val)) return false
-    let group = a.get(val)
+    const group = a.get(val)
     if (group.length === 0) return false
     group.pop()
-    if (group.length === 0) bSize += 1
+    if (group.length === 0) sameGroups += 1
   }
-  return a.size === bSize
+  return a.size === sameGroups
 }
 
 /** Pads any two-dimensional array so all rows are the same length. */
