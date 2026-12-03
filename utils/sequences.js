@@ -202,22 +202,7 @@ const flattener = (array, depth = 1) => {
 /** Tests two iterables to see if they are equal. Different permutations of the same elements are considered unequal; to ignore ordering use iterEqualsUnordered. */
 // Generalized from <https://www.freecodecamp.org/news/how-to-compare-arrays-in-javascript/>
 const iterEquals = (a, b) => {
-  a = [...a]
-  b = [...b]
-  return (
-    a.length === b.length &&
-    a.every((value, index) => value === b[index])
-  )
-  // prematurely-optimized version:
-  a = [...a]
-  let i = 0
-  for (const val of b) {
-    if (val !== a[i]) return false
-    i += 1
-  }
-  return a.length === i
-  // OR BETTER:
-  for (const [ aVal, bVal ] of zipIter([a, b], Symbol())) {
+  for (const [aVal, bVal] of zipIter([a, b], Symbol())) {
     if (aVal !== bVal) {
       return false
     }
