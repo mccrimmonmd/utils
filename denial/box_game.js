@@ -1,12 +1,7 @@
 const {
   sequences: { repeat },
   objects: { initializeFromOptions },
-  random: {
-    coinFlip,
-    randNum,
-    randInt,
-    randRemove,
-  },
+  random: { coinFlip, randNum, randInt, randRemove },
   drawing,
 } = require('../utils')
 
@@ -19,8 +14,8 @@ const sep3 = '{'
 const BOX_WIDTH = 6
 const FULL_WIDTH = BOX_WIDTH * 3 - 1
 
-const max = (a, b) => a === b ? coinFlip() : a > b
-const min = (a, b) => a === b ? coinFlip() : a < b
+const max = (a, b) => (a === b ? coinFlip() : a > b)
+const min = (a, b) => (a === b ? coinFlip() : a < b)
 const maxOrNew = (a, b) =>
   a === b ? coinFlip() : a === 0 || (b !== 0 && a > b)
 const maxOrOpposite = (a, b, rivalChoice = null) =>
@@ -36,10 +31,7 @@ const Square = class {
     this.fresh = true
   }
   getRender() {
-    const num =
-      this.fresh && this.dots > 0 ?
-        this.dots - 1
-      : this.dots
+    const num = this.fresh && this.dots > 0 ? this.dots - 1 : this.dots
     const evenDots = ':'.repeat(Math.trunc(num / 2))
     const oddDot = num % 2 === 0 ? '' : '.'
     const render = `[${evenDots}${oddDot}${this.fresh ? '*' : ''}]`
@@ -49,20 +41,20 @@ const Square = class {
 }
 
 const Box = class {
-  constructor(
-    {
-      size = 12,
-      pokeStrat = max,
-      useStrat = min,
-      choosesFirst = 'none',
-      showContents = _debug,
-    } = {}
-  ) {
+  constructor({
+    size = 12,
+    pokeStrat = max,
+    useStrat = min,
+    choosesFirst = 'none',
+    showContents = _debug,
+  } = {}) {
     this.contents = repeat(() => new Square(), size)
-    initializeFromOptions(
-      this,
-      { pokeStrat, useStrat, choosesFirst, showContents }
-    )
+    initializeFromOptions(this, {
+      pokeStrat,
+      useStrat,
+      choosesFirst,
+      showContents,
+    })
   }
 
   renderChoice(left, right, usedLeft, pokedLeft) {
@@ -76,20 +68,19 @@ const Box = class {
         usedLeft ?
           [left.getRender(), right.getRender()]
         : [right.getRender(), left.getRender()]
-    }
-    else {
+    } else {
       console.log(leftPic)
       ;[used, putBack] = [left.getRender(), ' '.repeat(2)]
     }
     console.log()
 
-    console.log(sep, used, /* sep2.repeat(used.dots), sep3 */)
+    console.log(sep, used /*, sep2.repeat(used.dots), sep3 */)
     console.log()
 
     const blank = ' '.repeat(putBack.length)
-    console.log('\\', blank,   '/')
-    console.log('|',  putBack, '|')
-    console.log('|',  blank,   '|')
+    console.log('\\', blank, '/')
+    console.log('|', putBack, '|')
+    console.log('|', blank, '|')
     console.log()
   }
 
@@ -115,7 +106,10 @@ const Box = class {
 
   makeChoice(choosesFirst = this.choosesFirst) {
     if (this.contents.length === 0) {
-      console.assert(false, 'This branch never runs, does it? (Unless you try to make a choice from an already-empty box?)')
+      console.assert(
+        false,
+        'This branch never runs, does it? (Unless you try to make a choice from an already-empty box?)'
+      )
       // print literally none?? lol
       // printBox(contents)
       console.log()
@@ -140,11 +134,7 @@ const Box = class {
       pokedLeft = this.pokeStrat(left.dots, right.dots)
       ;(pokedLeft ? left : right).poke()
     }
-    usedLeft = this.useStrat(
-      left.dots,
-      right.dots,
-      pokedLeft
-    )
+    usedLeft = this.useStrat(left.dots, right.dots, pokedLeft)
     if (choosesFirst !== 'poke') {
       pokedLeft = this.pokeStrat(
         left.dots,
