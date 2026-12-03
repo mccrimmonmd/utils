@@ -24,9 +24,7 @@ const min = (a, b) => a === b ? coinFlip() : a < b
 const maxOrNew = (a, b) =>
   a === b ? coinFlip() : a === 0 || (b !== 0 && a > b)
 const maxOrOpposite = (a, b, rivalChoice = null) =>
-  rivalChoice != null ?
-    rivalChoice ? b : a
-  : max(a, b)
+  rivalChoice == null ? max(a, b) : !rivalChoice
 
 const Square = class {
   constructor() {
