@@ -92,7 +92,7 @@ const Box = class {
         const padding = FULL_WIDTH - string.length
         return string + ' '.repeat(Math.max(padding, 0))
       },
-      Math.ceil(this.contents.length / BOX_WIDTH)
+      Math.ceil(this.contents.length / BOX_WIDTH),
     )
     const render = drawing.makeRectangular(asStrings) // is this even necessary?
     const width = Math.max(render[0].length, FULL_WIDTH) // surely not both of these??
@@ -108,7 +108,7 @@ const Box = class {
     if (this.contents.length === 0) {
       console.assert(
         false,
-        'This branch never runs, does it? (Unless you try to make a choice from an already-empty box?)'
+        'This branch never runs, does it? (Unless you try to make a choice from an already-empty box?)',
       )
       // print literally none?? lol
       // printBox(contents)
@@ -139,7 +139,7 @@ const Box = class {
       pokedLeft = this.pokeStrat(
         left.dots,
         right.dots,
-        choosesFirst === 'use' ? usedLeft : null
+        choosesFirst === 'use' ? usedLeft : null,
       )
       ;(pokedLeft ? left : right).poke()
     }
@@ -151,7 +151,7 @@ const Box = class {
     this.contents.splice(
       randInt(this.contents.length),
       0,
-      usedLeft ? right : left
+      usedLeft ? right : left,
     )
     if (this.showContents) this.renderContents()
   }
