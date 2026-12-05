@@ -1,11 +1,11 @@
 /**
-  Functional equivalents of JavaScript's native operators. Run 'allAboutMe' to get a list of all of them.
+  Functional equivalents of JavaScript's native operators. ~~Run 'allAboutMe' to get a list of all of them.~~
   @module
 */
 const { pluralize } = require('./meta')
 const { orReducer, andReducer, iterReducer, sum, product } = require('./reducers')
 
-const op = (opType = 'aboutMe') => opFuncs[opType] ?? opFuncs.err(
+module.exports = (opType = 'aboutMe') => opFuncs[opType] ?? opFuncs.err(
   `Unsupported or invalid operator '${opType}'`,
   TypeError,
 )
@@ -51,10 +51,8 @@ const compare = (type, params) => {
 }
 
 const opFuncs = {
-  // aboutMe: myself.aboutMe,
-  // allAboutMe: function() { return Object.keys(this) },
 
-  // non-chaining operators //
+  /** non-chaining operators */
 
   identity: (thing) => thing,
   id: function(thing) { this.identity(thing) }, // why no worky???
@@ -135,7 +133,7 @@ const opFuncs = {
     return result
   },
 
-  // chaining operators (numeric) //
+  /** chaining operators (numeric) */
 
   add: (...params) => params.reduce(sum, 0),
   sub: (...params) => {
@@ -155,12 +153,14 @@ const opFuncs = {
   },
   pow: (...params) => params.reduce((a, b) => a ** b),
 
-  // chaining operators (logical) (short-circuiting) //
-  // (actually not short-circuiting? since parameters are evaluated at call time?)
+  /** chaining operators (logical) (short-circuiting)
+   (actually not short-circuiting? since parameters are evaluated at call time?)
+  */
 
-  // 'choose' does not short-circuit by default, but it's easy to implement:
-  // just pass functions and call the result 👇
-  // `op('choose')(isSpam(x), () => doSpamThing(x), () => doEggsThing(x))()`
+  /** 'choose' does not short-circuit by default, but it's easy to implement:
+   just pass functions and call the result 👇
+   `op('choose')(isSpam(x), () => doSpamThing(x), () => doEggsThing(x))()`
+  */
   choose: (cond, ifTrue, ifFalse) => cond ? ifTrue : ifFalse,
 
   lt: compare('lt'),
@@ -175,4 +175,3 @@ const opFuncs = {
     iterReducer(iter, (soFar, thing) => soFar && test(thing), true),
 }
 
-module.exports = op
