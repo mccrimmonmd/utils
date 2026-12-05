@@ -55,7 +55,11 @@ const applyModifiers = (rolls, modifiers) => {
 }
 
 const stats = {}
-const play = (maxRounds = Infinity, totalScore = 0, modifiers = repeat(0, 5)) => {
+exports.play = (
+  maxRounds = Infinity,
+  totalScore = 0,
+  modifiers = repeat(0, 5)
+) => {
   let locked = repeat(false, 5)
   let firstTen = true
   let firstTwelve = true
@@ -92,6 +96,3 @@ const play = (maxRounds = Infinity, totalScore = 0, modifiers = repeat(0, 5)) =>
   }
 }
 
-module.exports = {
-  play,
-}

@@ -14,12 +14,13 @@ const sep3 = '{'
 const BOX_WIDTH = 6
 const FULL_WIDTH = BOX_WIDTH * 3 - 1
 
-const max = (a, b) => (a === b ? coinFlip() : a > b)
-const min = (a, b) => (a === b ? coinFlip() : a < b)
-const maxOrNew = (a, b) =>
+exports.strats.max = (a, b) => (a === b ? coinFlip() : a > b)
+exports.strats.min = (a, b) => (a === b ? coinFlip() : a < b)
+exports.strats.maxOrNew = (a, b) =>
   a === b ? coinFlip() : a === 0 || (b !== 0 && a > b)
-const maxOrOpposite = (a, b, rivalChoice = null) =>
+exports.strats.maxOrOpposite = (a, b, rivalChoice = null) =>
   rivalChoice == null ? max(a, b) : !rivalChoice
+exports.strats.coinFlip = coinFlip
 
 const Square = class {
   constructor() {
@@ -40,7 +41,7 @@ const Square = class {
   }
 }
 
-const Box = class {
+exports.Box = class {
   constructor({
     size = 12,
     pokeStrat = max,
@@ -157,7 +158,7 @@ const Box = class {
   }
 }
 
-const useUpTheBox = (box = new Box()) => {
+exports.useUpTheBox = (box = new exports.Box()) => {
   while (box.contents.length) {
     box.makeChoice()
   }
@@ -171,17 +172,6 @@ const quickOptions = {
 
 const isModule = require.main !== module
 if (!isModule) {
-  useUpTheBox(new Box(quickOptions))
+  exports.useUpTheBox(new exports.Box(quickOptions))
 }
 
-module.exports = {
-  Box,
-  strats: {
-    max,
-    min,
-    maxOrNew,
-    maxOrOpposite,
-    coinFlip,
-  },
-  useUpTheBox,
-} // = require('./box_game')
