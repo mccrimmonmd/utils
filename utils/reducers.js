@@ -6,7 +6,7 @@
 const { anyDefault, entries } = require('./noDeps')
 
 /** Concatenates two items that may or may not be Arrays, using push instead of concat for speed. (You should probably just use Array.prototype.flat instead.) */
-const flatten = (flattened, bump, i) => {
+exports.flatten = (flattened, bump, i) => {
   if (i === 1) {
     // If the first value was not user-provided, we should either wrap it in
     // an Array if it isn't one, or copy it if it is (to avoid mutating the
@@ -21,13 +21,13 @@ const flatten = (flattened, bump, i) => {
 }
 
 /** Takes a function that compares two objects and returns a boolean; returns a callback that tests every adjacent pair in the array and returns true iff every test returns true. Used in operators.js for chaining. */
-const andReducer = (func) => boolReduce(func, 'and')
+exports.andReducer = (func) => boolReduce(func, 'and')
 
 /** Same as andReducer, except the callback returns true iff *any* adjacent pair passes its test. */
-const orReducer = (func) => boolReduce(func, 'or')
+exports.orReducer = (func) => boolReduce(func, 'or')
 
 "Private helper function for orReducer/andReducer"
-const boolReduce = (func, type) => {
+exports.boolReduce = (func, type) => {
   if (!['or', 'and'].includes(type)) {
     throw new TypeError(`'type' should be one of 'and' or 'or'; got ${type}`)
   }
@@ -46,7 +46,7 @@ const boolReduce = (func, type) => {
 }
 
 /** A function for reducing an iterable without having to convert it to an Array first. */
-const iterReducer = (iter, func, ...initialValue) => {
+exports.iterReducer = (iter, func, ...initialValue) => {
   const [hasInitial, initial] = anyDefault(initialValue)
   let reduced
   for (const [i, item] of entries(iter)) {
@@ -59,26 +59,26 @@ const iterReducer = (iter, func, ...initialValue) => {
 }
 
 /** Intended as a helper function for numbers.stdDeviation, but can also be used by itself. The function it returns is the callback for Array.prototype.reduce. */
-const diffsCalculator = (mean) => 
+exports.diffsCalculator = (mean) => 
   (diffs, value) => diffs.concat((value - mean) ** 2)
 
 /** Adds two numbers. */
-const sum = (total, value) => total + value
+exports.sum = (total, value) => total + value
 
 /** Multiplies two numbers. */
-const product = (total, value) => total * value
+exports.product = (total, value) => total * value
 
 /** Calculates the arithmetic mean of two numbers. Generally, you should use numbers.arithmeticMean instead, as this method is likely to introduce rounding errors for larger arrays. */
-const average = (total, value) => (total + value) / 2
+exports.average = (total, value) => (total + value) / 2
 
 /** Discards the 'context' parameters supplied to the callback (otherwise Math.max tries to interpret them as candidate numbers). */
-const max = (a, b) => Math.max(a, b)
+exports.max = (a, b) => Math.max(a, b)
 
 /** See documentation for 'max' */
-const min = (a, b) => Math.min(a, b)
+exports.min = (a, b) => Math.min(a, b)
 
 /** Calculates min, max, total, and count. Can be used in one pass with a single array, or in a loop to accumulate statistics incrementally (see source for examples). */
-const stats = (totalStats, value) => {
+exports.stats = (totalStats, value) => {
   // initial value when collecting stats from multiple arrays
   if (totalStats == null) {
     return statsInit(value)
@@ -96,39 +96,22 @@ const stats = (totalStats, value) => {
   }
 }
 
-// TODO: document private function
-const statsInit = (value) => {
-  ;`
-  Helper function for 'stats' that allows it to be used incrementally:
-
-      let consolidatedStats
-      while (collectingData) {
-        let newData = collectMoreData()
-        consolidatedStats = newData.reduce(stats, consolidatedStats)
-      }
-
-  or in a single pass:
-
-      const consolidatedStats = allTheRawData.reduce(stats)
-  ;`
-  return {
-    max: value,
-    min: value,
-    total: value,
-    count: 1,
-  }
-}
-
-module.exports = {
-  flatten,
-  andReducer,
-  orReducer,
-  iterReducer,
-  diffsCalculator,
-  sum,
-  product,
-  average,
-  max,
-  min,
-  stats,
-}
+/**
+ * Helper function for 'stats' so it can be used either incrementally:
+ *
+ *    let consolidatedStats
+ *    while (collectingData) {
+ *      let newData = collectMoreData()
+ *      consolidatedStats = newData.reduce(stats, consolidatedStats)
+ *    }
+ *
+ * or in a single pass:
+ *
+ *    const consolidatedStats = allTheRawData.reduce(stats)
+ */
+const statsInit = (value) => ({
+  max: value,
+  min: value,
+  total: value,
+  count: 1,
+})

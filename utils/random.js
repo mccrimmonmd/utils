@@ -2,48 +2,50 @@
   Functions for generating and using random numbers.
   @module
 */
+
 const { swap, repeat } = require('./sequences')
 
 /** Returns a boolean with a 50-50 chance of being true. */
-const coinFlip = () => Math.random() < 0.5
+exports.coinFlip = () => Math.random() < 0.5
 
 /** Returns a random number in the range [0, lessThan). */
-const randNum = (lessThan) => Math.random() * lessThan
+exports.randNum = (lessThan) => Math.random() * lessThan
 
+const randInt =
 /** Returns a random integer in the range [0, lessThan). */
-const randInt = (lessThan) => Math.trunc(randNum(lessThan))
+exports.randInt = (lessThan) => Math.trunc(exports.randNum(lessThan))
 
-/** Same as randInt, but with 1 added to the result. */
-const rollDie = (sides = 6) => randInt(sides) + 1
+/** Returns a random integer in the range [1, sides] (for simulating dice rolls). */
+exports.rollDie = (sides = 6) => randInt(sides) + 1
 
-/** Returns an array of random integers between 1 and 'sides', inclusive. */
-const rollDice = (howMany, sides = 6) => repeat(() => rollDie(sides), howMany)
+/** Returns an array of random integers in the range [1, sides]. */
+exports.rollDice = (howMany, sides = 6) => repeat(() => exports.rollDie(sides), howMany)
 
 /** Returns a random integer in the range [0, 9]. */
-const randDigit = () => randInt(10)
+exports.randDigit = () => randInt(10)
 
 /** Returns a string of random digits. */
-const randDigitString = (length) => repeat(randDigit, length).join('')
+exports.randDigitString = (length) => repeat(exports.randDigit, length).join('')
 
 /** Returns a random element from the given array. */
-const randChoice = (arr) => arr[randInt(arr.length)]
+exports.randChoice = (arr) => arr[randInt(arr.length)]
 
 /** Removes (in-place) and returns a random element from the given array. */
-const randRemove = (arr) => arr.splice(randInt(arr.length), 1)[0]
+exports.randRemove = (arr) => arr.splice(randInt(arr.length), 1)[0]
 
 /** A simple closure for implementing removal without replacement. */
-const grabBag = (contents) => {
+exports.grabBag = (contents) => {
   contents = [...contents]
   return {
     get contents() {
       return [...contents]
     },
-    grab: () => randRemove(contents)
+    grab: () => exports.randRemove(contents)
   }
 }
 
 /** Shuffles (in-place) and returns the given array. */
-const shuffle = (arr) => {
+exports.shuffle = (arr) => {
   for (let end = arr.length - 1; end > 0; end--) {
     let swapFrom = randInt(end + 1) // elements can be 'swapped' with themselves
     swap(arr, swapFrom, end)
@@ -52,18 +54,5 @@ const shuffle = (arr) => {
 }
 
 /** Returns a shuffled copy of the given array. */
-const shuffled = (arr) => shuffle([...arr])
+exports.shuffled = (arr) => exports.shuffle([...arr])
 
-module.exports = {
-  coinFlip,
-  randNum,
-  randInt,
-  rollDie,
-  rollDice,
-  randDigit,
-  randDigitString,
-  randChoice,
-  randRemove,
-  shuffle,
-  shuffled,
-}
