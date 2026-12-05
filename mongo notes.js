@@ -21,7 +21,10 @@ db.getCollection('slingmetrics.CMW')
 
 // find objects with missing data (empty array)
 db.getCollection('incidents')
-  .find({locations: {$size: 0}})
+  .find({
+    locations: {$size: 0},
+    status: {$ne: 'closed'},
+  })
 
 // search using regular expression literal
 db.getCollection('locations')
