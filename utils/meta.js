@@ -4,19 +4,19 @@
  * @module meta
  */
 
-const backToWork = require('./BACK TO WORK')
+exports.backToWork = require('./BACK TO WORK')
 
 const { ensureIterable, isIterable } = require('./sequences')
-const { anyDefault } = require('./noDeps')
+const anyDefault = exports.anyDefault = require('./noDeps').anyDefault
 
 /** console.dir shorthand. Also returns the printed object (instead of undefined). */
-const print = (obj, depth = null) => {
+exports.print = (obj, depth = null) => {
   console.dir(obj, { depth })
   return obj
 }
 
 /** For logging the name, location, and value of a variable in a structured way. Returns an object with the logged information. */
-const printVar = (
+exports.printVar = (
   value,
   name = '<anonymous>',
   location = new Error().stack.split('\n').slice(2).join('\n'),
@@ -30,14 +30,14 @@ const printVar = (
   return { value, name, location }
 }
 /** Uses printVar to log multiple variables. */
-const printVars = (...variables) => {
+exports.printVars = (...variables) => {
   const results = []
-  for (const variable of variables) results.push(printVar(...ensureIterable(variable)))
+  for (const variable of variables) results.push(exports.printVar(...ensureIterable(variable)))
   return results
 }
 
 /** Returns the plural version of the given word if the given number is not 1 or -1. Makes a token attempt to be grammatical, but no guarantees. */
-const pluralize = (word, n = 2) => {
+exports.pluralize = (word, n = 2) => {
   if (Math.abs(n) === 1 || !word.length) return word
   if (word.length > 1) {
     const lower = word.toLowerCase()
@@ -50,7 +50,7 @@ const pluralize = (word, n = 2) => {
 }
 
 /** Pure-ish 'if' function with short-circuiting. Just because. (Only 'ish' because, without the side effect of assignment, the return value of the executed branch would be lost, making the function useless unless the branches themselves had side effects.) */
-const ifFunc = (condition, onTrue, onFalse = () => {}) => {
+exports.ifFunc = (condition, onTrue, onFalse = () => {}) => {
   const forceTrue = (thingy) => thingy || true
   let result
   ;( condition && forceTrue(result = onTrue()) ) || ( result = onFalse() )
@@ -58,10 +58,10 @@ const ifFunc = (condition, onTrue, onFalse = () => {}) => {
 }
 
 /** Javascript's truthiness rules are obnoxious and I always second-guess myself when trying to remember them. */
-const isTruthy = (thing) => thing ? 'yes' : 'no'
+exports.isTruthy = (thing) => thing ? 'yes' : 'no'
 
 /** Determines whether a value counts as 'something' or 'nothing'. Used in objects.merge. Empty collections, zero-length iterables, and most falsy values are considered empty; but booleans and numbers (including false, 0, and NaN) are *not* considered empty. Defaults can be overridden by <CHECKING 4 EXCEPTIONS URSELF U LAZY BUM>. */
-const isEmpty = (value) => {
+exports.isEmpty = (value) => {
   if (value == null) return true
   if (['boolean', 'number', 'bigint'].includes(typeof value)) return false
   if (typeof value === 'function') {
@@ -92,7 +92,7 @@ const isEmpty = (value) => {
 /** Wraps a (possibly expensive) function in a closure that memoizes its return value. NOTE: if the original function is anonymous and recursive, it must be set to the same variable--`someFunc = memoize(someFunc)`--or wrapped in a closure first--`memoized = memoize( (() => someFunc)() )`--to be memoized properly. */
 // TODO: fix 'new name must be old name' thing...somehow?
 // ASSUMES that 'func' is an actual function! In particular: When called with the same arguments, it must return the same result; and it should have no side effects (if a cached result is used, any side effects will be skipped!)
-const memoize = (func) => {
+exports.memoize = (func) => {
   const cache = new MultiMap()
   return new Proxy(func, {
     apply(target, thisArg, argumentsList) {
@@ -163,7 +163,7 @@ const MultiMap = class extends Map {
 }
 
 /** Executes the given function with the given parameters and times how long it takes to finish. Returns an object containing the return value of the function and the time taken, in milliseconds. */
-const timeIt = (
+exports.timeIt = (
   func,
   {
     params = [],
@@ -185,7 +185,7 @@ const timeIt = (
 // TODO: parse dates/get 'today' with Temporal instead of moment
 // TODO: export all (possibly in separate module)
 ;`
-const inRange = (things, startDate, endDate, dateify = op('id')) => {
+exports.inRange = (things, startDate, endDate, dateify = op('id')) => {
   things = [].concat(things)
   dateify = typeof dateify === 'function' ? dateify : (thing) => thing[dateify]
   startDate = moment(startDate)
@@ -198,7 +198,7 @@ const inRange = (things, startDate, endDate, dateify = op('id')) => {
     return op('lte')(startDate, date, endDate)
   })
 }
-const daysAway = (things, days, from, dateify = op('id')) => {
+exports.daysAway = (things, days, from, dateify = op('id')) => {
   things = [].concat(things)
   from = from == null ? moment() : moment(from)
   dateify = typeof dateify === 'function' ? dateify : (thing) => thing[dateify]
@@ -216,10 +216,10 @@ const daysAway = (things, days, from, dateify = op('id')) => {
     }
   })
 }
-const afterDate = (things, date, dateify) => {
+exports.afterDate = (things, date, dateify) => {
   return daysAway(things, Infinity, date, dateify)
 }
-const beforeDate = (things, date, dateify) => {
+exports.beforeDate = (things, date, dateify) => {
   return daysAway(things, -Infinity, date, dateify)
 }
 ;`
@@ -228,7 +228,7 @@ const beforeDate = (things, date, dateify) => {
 const mapToObject = (someMap) => Object.fromEntries(someMap.entries())
 
 /** Returns a sorting function that behaves more sanely than the default (specifically: mixed-case text, text with diacritics, and numbers sort the way you would expect; Objects are sorted with util.inspect; and mixed-type arrays are sorted by type first, then value). Accepts a parameter for what to sort on that can be: undefined/null (identity), a string/symbol (for key lookup), a function (that returns the value to sort on), or an array of any mix of the three (for breaking ties). */
-const getSorter = (sortOn, sortOrder = 'ascending') => {
+exports.getSorter = (sortOn, sortOrder = 'ascending') => {
   // In addition to a saner sort order, this function has a secondary goal of
   // sorting arbitrary permutations *unambiguously.* That is, for any given
   // Array arr, `shuffle(arr).sort(getSorter())` should return the same
@@ -368,9 +368,10 @@ const convertFromString = (str) => {
   return str
 }
 
+const multilineRegex =
 /** Create a RegEx that spans multiple lines (so it can be commented). */
 // Derived from: <https://www.dormant.ninja/multiline-regex-in-javascript-with-comments/>
-const multilineRegex = (...parts) => {
+exports.multilineRegex = (...parts) => {
   let flags = ''
   if (Array.isArray(parts[0])) {
     flags = parts[1]
@@ -382,7 +383,7 @@ const multilineRegex = (...parts) => {
 }
 
 /** A convenience function for working with paginated APIs. */
-const fetchAll = async (uri, getNext, getData = (json) => json.data) => {
+exports.fetchAll = async (uri, getNext, getData = (json) => json.data) => {
   const allData = []
   let next = uri
   while (next != null) {
@@ -394,19 +395,3 @@ const fetchAll = async (uri, getNext, getData = (json) => json.data) => {
   return allData
 }
 
-module.exports = {
-  backToWork,
-  print,
-  printVar,
-  printVars,
-  pluralize,
-  ifFunc,
-  isTruthy,
-  isEmpty,
-  memoize,
-  timeIt,
-  getSorter,
-  anyDefault,
-  multilineRegex,
-  fetchAll,
-}

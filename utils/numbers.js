@@ -8,7 +8,7 @@ const op = require('./operators')
 
 /** Complex numbers. Why not?? */
 // TODO: make immutable
-const Complex = class {
+exports.Complex = class {
   constructor(...params) {
     if (params.length === 1) {
       const param = params[0]
@@ -48,7 +48,7 @@ const Complex = class {
 
 /** Sieve of Eratosthenes. Just for funsies. */
 // TODO: add (partially-)precalculated Array/Set parameter
-const sieve = (n, /* precalc = [false, false, true] <-like-a-dis */) => {
+exports.sieve = (n, /* precalc = [false, false, true] <-like-a-dis */) => {
   n = Math.abs(n)
   const numbers = Array(n + 1).fill(true)
   numbers[0] = false
@@ -68,26 +68,26 @@ const sieve = (n, /* precalc = [false, false, true] <-like-a-dis */) => {
 }
 
 /** Also just for funsies. Will replace with fancier test (e.g. Miller-Rabin) later. */
-const isPrime = (n) => sieve(n).has(n)
+exports.isPrime = (n) => exports.sieve(n).has(n)
 
 /** Checks the type of the given value against both 'number' and 'bigint' */
-const isNum = (thing) => ['number', 'bigint'].includes(typeof thing)
+exports.isNum = (thing) => ['number', 'bigint'].includes(typeof thing)
 
 /** Checks if the given value is an integer (BigInt OR Number). */
-const isInt = (thing) => typeof thing === 'bigint' || Number.isInteger(thing)
+exports.isInt = (thing) => typeof thing === 'bigint' || Number.isInteger(thing)
 
 /** Math.abs, but also works with BigInts. */
-const absolute = (num) => num < 0 ? -num : num
+exports.absolute = (num) => num < 0 ? -num : num
 
 /** Rounds (towards zero) to a given number of decimal places. */
-const roundDecimal = (value, places = 2) => {
+exports.roundDecimal = (value, places = 2) => {
   if (typeof value !== 'number' || Number.isInteger(value)) return value
   const magnitude = 10 ** places
   return Math.trunc(value * magnitude) / magnitude
 }
 
 /** Calculates the arithmetic mean of a list of numbers. Can also be used to calculate the 'sample mean' (e.g. for finding the variance). */
-const arithmeticMean = (values, isSample = false) => {
+exports.arithmeticMean = (values, isSample = false) => {
   if (values == null
     || !values.length
     || (values.length === 1 && isSample)
@@ -96,15 +96,15 @@ const arithmeticMean = (values, isSample = false) => {
 }
 
 /** Calculates the standard deviation of a list of numbers. Assumes the list is a sample by default, but can also be used on populations. */
-const stdDeviation = (values, isSample = true) => {
-  const mean = arithmeticMean(values, isSample)
+exports.stdDeviation = (values, isSample = true) => {
+  const mean = exports.arithmeticMean(values, isSample)
   const diffs = values.reduce(diffsCalculator(mean), [])
-  const variance = arithmeticMean(diffs)
+  const variance = exports.arithmeticMean(diffs)
   return Math.sqrt(variance)
 }
 
 /** Converts between different units of time. By default, it converts from ms to the smallest unit that gives a result < 100, or the largest supported unit if none do. */
-const timeConverter = (
+exports.timeConverter = (
   time,
   fromUnits = 'ms',
   {
@@ -168,7 +168,7 @@ const timeConverter = (
 }
 
 /** Makes numbers a bit nicer to read by appending their short-form names (but reduces precision). */
-const niceNumber = (num) => {
+exports.niceNumber = (num) => {
   const postfixes =
     [
       '', 'k', 'M', 'B', 'T',
@@ -179,14 +179,14 @@ const niceNumber = (num) => {
     factor += 1
     num /= 1000
   }
-  return '' + roundDecimal(num) + postfixes[factor]
+  return '' + exports.roundDecimal(num) + postfixes[factor]
 }
 
 /** Computes the decimal equivalent of some other number, given as a radix (base) and two arrays of nonnegative integers representing the digits of the characteristic and mantissa (a.k.a. the digits before and after the decimal point). For example, 0xFF80 would be `fromBase(16, [15, 15, 8, 0])` (which correctly returns 65408). Supports negative and even fractional bases--for example, `fromBase(-10, [1, 9, 3], [5])` reveals that twelve and a half in base minus-ten is 193.5, while the same in base Pi is approximately 102.13002112001101... */
 // TODO: support complex radixes, somehow?
 // TODO: implement inverse function that translates a decimal number into
 // an arbitrary-base representation (to some finite precision)
-const fromBase = (radix, intDigits = [], mantissa = []) => {
+exports.fromBase = (radix, intDigits = [], mantissa = []) => {
   const absBase = Math.abs(radix)
   let result = 0
   for (const [i, digit] of intDigits.reverse().entries()) {
@@ -201,8 +201,8 @@ const fromBase = (radix, intDigits = [], mantissa = []) => {
 }
 
 /** fromBase, but uses BigInts. */
-const fromBaseBigInt = (radix, intDigits = []) => {
-  const absBase = absolute(radix)
+exports.fromBaseBigInt = (radix, intDigits = []) => {
+  const absBase = exports.absolute(radix)
   let result = 0n
   for (const [i, digit] of intDigits.reverse().entries()) {
     i = BigInt(i)
@@ -216,18 +216,3 @@ const fromBaseBigInt = (radix, intDigits = []) => {
 const epochToDuration = (dateString) =>
   Date.parse(dateString.replace(' ', 'T'))
 
-module.exports = {
-  sieve,
-  isPrime,
-  isNum,
-  isInt,
-  absolute,
-  roundDecimal,
-  arithmeticMean,
-  diffsCalculator,
-  stdDeviation,
-  timeConverter,
-  niceNumber,
-  fromBase,
-  fromBaseBigInt,
-}

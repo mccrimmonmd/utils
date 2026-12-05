@@ -2,17 +2,16 @@
 
  * TODO: mark as 'in meta module'
 */
-const anyDefault = (param, deef) => {
+exports.anyDefault = (param, deef) => {
   const wasProvided = param.length > 0
   return [ wasProvided, wasProvided ? param[0] : deef ]
 }
 
 /** A generic version of Array.prototype.entries that works with any iterable.
 
-
  * TODO: mark as 'sequences' module
 */
-const entries = function* (iterable) {
+exports.entries = function* (iterable) {
   if (typeof iterable.entries === 'function') return yield* iterable.entries()
   let i = 0
   const iterator = iterable[Symbol.iterator]()
@@ -24,7 +23,3 @@ const entries = function* (iterable) {
   }
 }
 
-module.exports = {
-  anyDefault,
-  entries,
-}
