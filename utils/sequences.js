@@ -6,20 +6,22 @@
 const { max, min } = require('./reducers')
 const { anyDefault, entries } = require('./noDeps')
 
-/** Python-style function for getting the length of an iterable in a null- and type-safe way (because I'm tired of writing `!arr?.length` over and over). */
-const len = (thing) =>
-  thing == null || !isIterable(thing) ? NaN
+/** Python-style function for getting the length of any iterable in a null- and type-safe way. Returns null if the input is non-iterable. */
+exports.len = (thing) =>
+  thing == null || !isIterable(thing) ? null
   : thing.length != null ? thing.length
   : thing.size != null ? thing.size
   : [...thing].length
 
-/** Python-style range function (generator). */
-// Alternate version (source: <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/from#sequence_generator_range>)
-// const range = (start, stop, step = 1) =>
-//   Array.from({ length: (stop - start) / step }, (_, i) => start + i * step)
-// Using Array.from is simpler, but a generator uses no heap space, so it can
-// accomodate very large (or even infinite!) ranges.
-const range = function* (start = 0, stop, step = 1) {
+const range =
+/** Python-style range function (generator).
+  Alternate version (source: <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/from#sequence_generator_range>)
+  const range = (start, stop, step = 1) =>
+   Array.from({ length: (stop - start) / step }, (_, i) => start + i * step)
+  Using Array.from is simpler, but a generator uses no heap space, so it can
+  accomodate very large (or even infinite!) ranges.
+*/
+exports.range = function* (start = 0, stop, step = 1) {
   if (typeof start !== typeof step) {
     start = BigInt(start)
     step = BigInt(step)
@@ -36,7 +38,7 @@ const range = function* (start = 0, stop, step = 1) {
 }
 
 /** Python-style zip function: combines a list of arrays into a list of pairs/triplets/etc. Takes an optional parameter for padding the results when the input arrays are different lengths; if none is provided, the output will be the length of the shortest input array. */
-const zip = (arrays, ...padding) => {
+exports.zip = (arrays, ...padding) => {
   const [ padResults, padWith ] = anyDefault(padding)
   const zipped = []
   const zippedLen = arrays
@@ -50,7 +52,7 @@ const zip = (arrays, ...padding) => {
 }
 
 /** Same as zip, but accepts a list of any iterables as input and returns a generator instead of an Array. */
-const zipIter = function* (iterables, ...padding) {
+exports.zipIter = function* (iterables, ...padding) {
   const [ padResults, padWith ] = anyDefault(padding)
   const iterators = iterables.map(iterable => iterable[Symbol.iterator]())
   const getNext = () => iterators.map(iter => iter.next())
@@ -62,7 +64,7 @@ const zipIter = function* (iterables, ...padding) {
 }
 
 /** An Array which can only contain values that are all the same type. Was supposed to be an exercise in inheritance, but ended up mostly being about Proxies instead. */
-const TypeCheckedArray = class extends Array {
+exports.TypeCheckedArray = class extends Array {
   #type
   constructor(type, ...params) {
     super(...params)
@@ -76,11 +78,10 @@ const TypeCheckedArray = class extends Array {
   }
 }
 
-/** A subclass of Array that 'wraps around' indicies outside its bounds. More precisely, the index is taken modulo the array's length, and if the result is negative the array's length is added to it: `arr[-1]` will return the last element, `arr[arr.length]` will return the first element, and so on. */
-// TODO: fix mutating methods (push, splice with 3rd parameter, possibly others)
-// (copying and iterating seem to be fine, but
-// probably worth doing extra testing also)
-const WrappedBoundsArray = class extends Array {
+/** A subclass of Array that 'wraps around' indicies outside its bounds. More precisely, the index is taken modulo the array's length, and if the result is negative the array's length is added to it: `arr[-1]` will return the last element, `arr[arr.length]` will return the first element, and so on.
+  @todo fix mutating methods (push, splice with 3rd parameter, possibly others)
+  (copying and iterating seem to be fine, but probably worth doing extra testing also) */
+exports.WrappedBoundsArray = class extends Array {
   static #wrapIndex(arr, prop) {
     if (['number', 'bigint', 'string'].includes(typeof prop)) {
       let i = Number(prop)
@@ -109,28 +110,30 @@ const WrappedBoundsArray = class extends Array {
   }
 }
 
+const isIterable =
 /** A more concise test for iterability. */
-const isIterable = (thing) => typeof thing?.[Symbol.iterator] === 'function'
+exports.isIterable = (thing) => typeof thing?.[Symbol.iterator] === 'function'
 
 /** Wraps the parameter in an array, unless it's already iterable. */
-const ensureIterable = (thing) => isIterable(thing) ? thing : [thing]
+exports.ensureIterable = (thing) => isIterable(thing) ? thing : [thing]
 
 /** Wraps the parameter in an array and returns it. If the parameter is iterable, it spreads it into the array before returning it. If the parameter is already an array, it is returned as-is. For when you want to avoid making unnecessary copies and/or you're not sure the parameter will be iterable. (If you know the paramater will either be an array OR a non-iterable, and you don't mind making a copy, `[].concat(thing)` is more concise.) */
-const ensureArray = (thing) =>
+exports.ensureArray = (thing) =>
   Array.isArray(thing) ? thing
   : isIterable(thing) ? [...thing]
   : [thing]
 
+const makeGroups =
 /** Sorts an iterable into caller-determined 'buckets' (default: identity). Returns a Map. (Yet another function I worked super hard on that's already in the spec, lol) */
-const makeGroups = (iterable, idFunc = (thing) => thing) =>
+exports.makeGroups = (iterable, idFunc = (thing) => thing) =>
   Map.groupBy(iterable, idFunc)
 
 /** Same as makeGroups, except it returns an null-prototype Object instead of a map. For when the 'bucket' names can safely be coerced to strings (or Symbols). */
-const makeWeakGroups = (iterable, idFunc = (thing) => thing) =>
+exports.makeWeakGroups = (iterable, idFunc = (thing) => thing) =>
   Object.groupBy(iterable, idFunc)
 
 /** Removes duplicates. Caller determines what counts as a dupe, and which duplicate to keep (default: first). Uses Map.groupBy but returns an Array. If you're using identity to determine dupes, you should probably just do `[...new Set(iterable)]` instead. */
-const deDup = (
+exports.deDup = (
   iterable, 
   identifier, 
   decider = (bestSoFar, candidate) => bestSoFar
@@ -139,12 +142,12 @@ const deDup = (
     .map(group => group.reduce(decider))
 }
 /** The complement of deDup. */
-const findDupes = (iterable, identifier) => {
+exports.findDupes = (iterable, identifier) => {
   return [...makeGroups(iterable, identifier).values()]
     .filter(group => group.length > 1)
 }
 /** The complement of deDup's complement. */
-const findUniques = (iterable, identifier) => {
+exports.findUniques = (iterable, identifier) => {
   return [...makeGroups(iterable, identifier).values()]
     .filter(group => group.length === 1)
     .flat()
@@ -152,20 +155,20 @@ const findUniques = (iterable, identifier) => {
 
 /** Returns 'howMany' copies of 'item' (which can be a generator function). If 'item' is copy-by-value (e.g. a primitive), this is equivalent to Array(howMany).fill(item) */
 // TODO: refactor to accept any class with a static 'from' method (default Array)?
-const repeat = (item, howMany = 2) => Array.from({ length: howMany }, (_, i) => {
+exports.repeat = (item, howMany = 2) => Array.from({ length: howMany }, (_, i) => {
   if (typeof item === 'function') return item(i)
   else if (typeof item === 'object') return structuredClone(item)
   else return item
 })
 
 /** Swaps two elements of an Array (in-place). Returns the modified array. */
-const swap = (arr, i, j) => {
+exports.swap = (arr, i, j) => {
   // Source: <https://stackoverflow.com/questions/872310/swap-array-elements-in-javascript>
   ;[ arr[i], arr[j] ] = [ arr[j], arr[i] ]
   return arr
 }
 
-/** Flattens the given array to the specified depth. Depth must be finite, as there are no checks for circular references. (Whoops, this is already in the JS standard...) */
+/** Flattens the given array to the specified depth. Depth must be finite, as there are no checks for circular references. (Whoops, this is already in the JS standard...)
 // <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flat>
 // <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flatMap>
 
@@ -182,8 +185,8 @@ const swap = (arr, i, j) => {
 //   if (...) {
 //     array = array.flat(1000)
 //   }
-// else ...
-const flattener = (array, depth = 1) => {
+// else ... */
+exports.flattener = (array, depth = 1) => {
   if (!['number', 'bigint'].includes(typeof depth)) {
     throw new TypeError('Depth must be a number')
   }
@@ -201,8 +204,8 @@ const flattener = (array, depth = 1) => {
 
 /** Tests two iterables to see if they are equal. Different permutations of the same elements are considered unequal; to ignore ordering use iterEqualsUnordered. */
 // Generalized from <https://www.freecodecamp.org/news/how-to-compare-arrays-in-javascript/>
-const iterEquals = (a, b) => {
-  for (const [aVal, bVal] of zipIter([a, b], Symbol())) {
+exports.iterEquals = (a, b) => {
+  for (const [aVal, bVal] of exports.zipIter([a, b], Symbol())) {
     if (aVal !== bVal) {
       return false
     }
@@ -211,7 +214,7 @@ const iterEquals = (a, b) => {
 }
 
 /** Tests two iterables to see if they are equal. Ignores ordering (different permutations of the same elements are considered equal). */
-const iterEqualsUnordered = (a, b) => {
+exports.iterEqualsUnordered = (a, b) => {
   a = makeGroups(a)
   b = makeGroups(b)
   return (a.size === b.size)
@@ -232,45 +235,21 @@ const iterEqualsUnordered = (a, b) => {
 }
 
 /** Pads any two-dimensional array so all rows are the same length. */
-const rectanglify = (arr, padding) => {
-  arr = ensureArray(arr)
+exports.rectanglify = (arr, padding) => {
+  arr = exports.ensureArray(arr)
   if (arr[0] == null) return [padding == null ? [] : [padding]]
-  arr = arr.map((row) => ensureArray(row))
+  arr = arr.map((row) => exports.ensureArray(row))
   const maxLength = Math.max(...arr.map((row) => row.length))
-  return arr.map((row) => row.concat(repeat(padding, maxLength - row.length)))
+  return arr.map((row) => row.concat(exports.repeat(padding, maxLength - row.length)))
 }
 
 // TODO: rename, document
 // <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set#set_composition>
 const compareItersBy = (type) => (a, b) => [...new Set(a)[type](new Set(b))]
-const getIter = {
+exports.getIter = {
   diff: compareItersBy('difference'),
   intersection: compareItersBy('intersection'),
   union: compareItersBy('union'),
   biDiff: compareItersBy('symmetricDifference'),
 }
 
-module.exports = {
-  len,
-  range,
-  zip,
-  zipIter,
-  entries,
-  TypeCheckedArray,
-  WrappedBoundsArray,
-  isIterable,
-  ensureIterable,
-  ensureArray,
-  makeGroups,
-  makeWeakGroups,
-  deDup,
-  findDupes,
-  findUniques,
-  repeat,
-  swap,
-  flattener,
-  iterEquals,
-  iterEqualsUnordered,
-  rectanglify,
-  getIter,
-}
