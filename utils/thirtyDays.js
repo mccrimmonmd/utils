@@ -1,3 +1,6 @@
+/** TODO: document
+ * @module
+ */
 const { timeIt } = require('./meta')
 const { range, findDupes, repeat } = require('./sequences')
 const { roundDecimal, arithmeticMean } = require('./numbers')
@@ -42,7 +45,7 @@ const DIFFICULTY_SETTINGS = {
   },
 }
 
-const playGame = (rounds = 6, days = 30, options = {}) => {
+exports.game = (rounds = 6, days = 30, options = {}) => {
   options = {
     verbose: false,
     ...options
@@ -78,7 +81,7 @@ const playGame = (rounds = 6, days = 30, options = {}) => {
           }
       : options
       if (options.verbose) console.log(`*** ROUND ${round + 1} - difficulty: ${options.difficulty.toUpperCase()} ***`)
-      const results = playRound(days, options)
+      const results = exports.round(days, options)
       for (const [key, value] of Object.entries(results)) {
         stats[key].avg.push(value)
         stats[key].min = Math.min(value, stats[key].min)
@@ -93,7 +96,7 @@ const playGame = (rounds = 6, days = 30, options = {}) => {
   return stats
 }
 
-const playRound = (
+exports.round = (
   days = 30,
   options = {
     verbose: true,
@@ -183,7 +186,3 @@ const playRound = (
   }
 }
 
-module.exports = {
-  round: playRound,
-  game: playGame,
-}
