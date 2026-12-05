@@ -9,37 +9,27 @@
 //       (mutually exclusive with doing my own testing?)
 
 const moduleNames = [
-  "diceStats",
-  "drawing",
-  "sequences",
-  "meta",
-  "numbers",
-  "objects",
-  "operators",
-  "random",
-  "reducers",
+  'diceStats',
+  'drawing',
+  'sequences',
+  'meta',
+  'numbers',
+  'objects',
+  'operators',
+  'random',
+  'reducers',
 ]
-const moduleEntries = moduleNames.map(
-  (name) => [name === 'operators' ? 'op' : name, require(`./${name}`)]
-)
+const moduleEntries = moduleNames.map((name) => [
+  name === 'operators' ? 'op' : name,
+  require(`./${name}`),
+])
 const modules = Object.fromEntries(moduleEntries)
 
-const { // re-export extra-useful/common functions
-  meta: {
-    anyDefault,
-    getSorter,
-    isTruthy,
-    print,
-  },
-  numbers: {
-    isNum,
-    isInt,
-  },
-  sequences: {
-    isIterable,
-    range,
-    repeat,
-  },
+const {
+  // re-export extra-useful/common functions
+  meta: { anyDefault, getSorter, isTruthy, print },
+  numbers: { isNum, isInt },
+  sequences: { isIterable, range, repeat },
 } = modules
 
 module.exports = {
