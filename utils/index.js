@@ -1,61 +1,47 @@
-const general = require('./general')
-const op = require('./operators')
+/**
+  A collection of ECMAScript functions for many common (and some uncommon) development tasks. See README.md for no helpful information whatsoever.
+*/
 
-const myself = {
-  utils: general.aboutMe(),
-  op: op('aboutMe'),
-}
+// TODO: switch to deno (contribute for Rust practice?) or bun
+// TODO: publish to repo! (e.g. npm)
+// TODO: ***testing*** (write own toolset??)
+// TODO: transition to JSDoc (and/or TypeScript)
+//       (mutually exclusive with doing my own testing?)
 
 const moduleNames = [
-  "diceStats",
-  "drawing",
-  // "iterable",
-  "numbers",
-  "objects",
-  "random",
-  "reducers",
+  'diceStats',
+  'drawing',
+  'sequences',
+  'meta',
+  'numbers',
+  'objects',
+  'operators',
+  'random',
+  'reducers',
 ]
+const moduleEntries = moduleNames.map((name) => [
+  name === 'operators' ? 'op' : name,
+  require(`./${name}`),
+])
+const modules = Object.fromEntries(moduleEntries)
 
-const moduleEntries = moduleNames.map(name => [ name, require(`./${name}`) ])
-for (const [ name, module ] of moduleEntries) {
-  myself[name] = module.aboutMe()
-}
+const {
+  // re-export extra-useful/common functions
+  meta: { anyDefault, getSorter, isTruthy, print },
+  numbers: { isNum, isInt },
+  sequences: { isIterable, range, repeat },
+} = modules
 
 module.exports = {
-  ...general,
-  aboutMe: () => myself,
-  op,
-  ...Object.fromEntries(moduleEntries)
-}
-
-// const diceStats = require('./diceStats')
-// const drawing = require('./drawing')
-// const numbers = require('./numbers')
-// const objects = require('./objects')
-// const op = require('./operators')
-// const random = require('./random')
-// const reducers = require('./reducers')
-
-// general.docs.diceStats = "Functions for analyzing dice rolls."
-// general.docs.drawing = "Functions for drawing and animating ASCII art."
-// general.docs.numbers = "Functions for working with numbers, especially lists of numbers."
-// general.docs.objects = "Functions for working with objects, especially JSON."
-// general.docs.op = "Functional equivalents of JavaScript's native operators."
-// general.docs.random = random.aboutMe()
-// general.docs.reducers = "Functions for passing to Array.prototype.reduce as the callback."
-
-// module.exports = {
-//   ...general,
-//   diceStats,
-//   drawing,
-//   numbers,
-//   objects,
-//   op,
-//   random,
-//   reducers,
-// }
-
-/*
-var utils = require('./utils')
-*/
+  anyDefault,
+  getSorter,
+  isNum,
+  isInt,
+  isIterable,
+  isTruthy,
+  print,
+  range,
+  repeat,
+  ...modules,
+} // = require('./utils')
 

@@ -1,65 +1,84 @@
-const myself = {
-  aboutMe: "Functions intended as the callback to Array.prototype.reduce."
-}
+/**
+  Functions to be provided as the callback to Array.prototype.reduce.
+  @module
+*/
 
-myself.flatten = "Concatenates two items that may or may not be arrays, using push instead of concat for speed. You should probably just use Array.prototype.flat instead."
-const flatten = (flattened, bump, i) => {
-  if (!Array.isArray(flattened)) flattened = [flattened]
-  else if (i === 1) {
-    // If we're not given an initial value, 'flattened' will be an element of
-    // the array being reduced, which we want to avoid mutating, but if we copy
-    // on every iteration we lose the speedup gained from using push. We take
-    // the first iteration to be i === 1, not 0, because i only equals 0 when
-    // an initial value *is* provided.
-    flattened = [...flattened]
+const { anyDefault, entries } = require('./noDeps')
+
+/** Concatenates two items that may or may not be Arrays, using push instead of concat for speed. (You should probably just use Array.prototype.flat instead.) */
+exports.flatten = (flattened, bump, i) => {
+  if (i === 1) {
+    // If the first value was not user-provided, we should either wrap it in
+    // an Array if it isn't one, or copy it if it is (to avoid mutating the
+    // Array being flattened). The first iteration is taken to be i === 1,
+    // not 0, because i only equals 0 when an initial value *is* provided.
+    if (Array.isArray(flattened)) flattened = [...flattened]
+    else flattened = [flattened]
   }
   if (Array.isArray(bump)) flattened.push(...bump)
   else flattened.push(bump)
   return flattened
 }
 
-myself.orReduce = "Takes an iterable and a function that compares two objects to yield a boolean. Returns true iff the function returns true for any adjacent pair in the iterable. Used in operators.js for chaining."
-const orReduce = (things, func, ...initialValue) => {
-  let firstIter = true
-  let prev
-  for (const thing of things) {
-    if (firstIter) {
-      firstIter = false
-      if (initialValue.length && func(initialValue[0], thing)) return true
-      prev = thing
-      continue
-    }
-    if (func(prev, thing)) return true
-    prev = thing
+/** Takes a function that compares two objects and returns a boolean; returns a callback that tests every adjacent pair in the array and returns true iff every test returns true. Used in operators.js for chaining. */
+exports.andReducer = (func) => boolReduce(func, 'and')
+
+/** Same as andReducer, except the callback returns true iff *any* adjacent pair passes its test. */
+exports.orReducer = (func) => boolReduce(func, 'or')
+
+"Private helper function for orReducer/andReducer"
+exports.boolReduce = (func, type) => {
+  if (!['or', 'and'].includes(type)) {
+    throw new TypeError(`'type' should be one of 'and' or 'or'; got ${type}`)
   }
-  return false
+  const afterFirstIter = Symbol()
+  return (params, b, i, arr) => {
+    let { bool, a } =
+      params[afterFirstIter] ? params : { bool: type === 'and', a: params }
+    const shouldShortCircuit = type === 'or' === bool
+    if (!shouldShortCircuit) {
+      bool = func(a, b)
+    }
+    a = b
+    if (i === arr.length - 1) return bool // final iteration
+    else return { [afterFirstIter]: true, bool, a }
+  }
 }
 
-myself.andReduce = "Same as orReduce, except it returns true iff the function returns true for *every* adjacent pair in the iterable."
-const andReduce = (things, func, ...initialValue) =>
-  !orReduce(things, (a, b) => !func(a, b), ...initialValue)
+/** A function for reducing an iterable without having to convert it to an Array first. */
+exports.iterReducer = (iter, func, ...initialValue) => {
+  const [hasInitial, initial] = anyDefault(initialValue)
+  let reduced
+  for (const [i, item] of entries(iter)) {
+    reduced =
+      i === 0 ?
+        hasInitial ? func(initial, item, i, iter) : item
+      : func(reduced, item, i, iter)
+  }
+  return reduced
+}
 
-myself.diffsCalculator = "Intended as a helper function for numbers.stdDeviation, but can also be used by itself. The function it returns is the callback for Array.prototype.reduce."
-const diffsCalculator = (mean) => 
+/** Intended as a helper function for numbers.stdDeviation, but can also be used by itself. The function it returns is the callback for Array.prototype.reduce. */
+exports.diffsCalculator = (mean) => 
   (diffs, value) => diffs.concat((value - mean) ** 2)
 
-myself.sum = "Adds two numbers."
-const sum = (total, value) => total + value
+/** Adds two numbers. */
+exports.sum = (total, value) => total + value
 
-myself.product = "Multiplies two numbers."
-const product = (total, value) => total * value
+/** Multiplies two numbers. */
+exports.product = (total, value) => total * value
 
-myself.average = "Calculates the arithmetic mean of two numbers. Generally, you should use numbers.arithmeticMean instead, as this method is likely to introduce rounding errors for larger arrays."
-const average = (total, value) => (total + value) / 2
+/** Calculates the arithmetic mean of two numbers. Generally, you should use numbers.arithmeticMean instead, as this method is likely to introduce rounding errors for larger arrays. */
+exports.average = (total, value) => (total + value) / 2
 
-myself.max = "Discards the 'context' parameters supplied to the callback (otherwise Math.max tries to interpret them as candidate numbers)."
-const max = (a, b) => Math.max(a, b)
+/** Discards the 'context' parameters supplied to the callback (otherwise Math.max tries to interpret them as candidate numbers). */
+exports.max = (a, b) => Math.max(a, b)
 
-myself.min = "See documentation for 'max'"
-const min = (a, b) => Math.min(a, b)
+/** See documentation for 'max' */
+exports.min = (a, b) => Math.min(a, b)
 
-myself.stats = "Calculates min, max, total, and count. Can be used in one pass with a single array, or in a loop to accumulate statistics incrementally."
-const stats = (totalStats, value) => {
+/** Calculates min, max, total, and count. Can be used in one pass with a single array, or in a loop to accumulate statistics incrementally (see source for examples). */
+exports.stats = (totalStats, value) => {
   // initial value when collecting stats from multiple arrays
   if (totalStats == null) {
     return statsInit(value)
@@ -76,40 +95,23 @@ const stats = (totalStats, value) => {
     count: count + 1,
   }
 }
-;`
-statsInit: Helper function for 'stats' that allows it to be used incrementally:
 
-  let consolidatedStats
-  while (collectingData) {
-    let newData = collectMoreData()
-    consolidatedStats = newData.reduce(stats, consolidatedStats)
-  }
-
-or in a single pass:
-
-  let consolidatedStats = allTheRawData.reduce(stats)
-;`
-const statsInit = (value) => {
-  return {
-    max: value,
-    min: value,
-    total: value,
-    count: 1,
-  }
-}
-
-module.exports = {
-  // docs: () => print(myself), 
-  aboutMe: () => myself.aboutMe,
-  allAboutMe: () => myself,
-  flatten,
-  orReduce,
-  andReduce,
-  diffsCalculator,
-  sum,
-  product,
-  average,
-  max,
-  min,
-  stats,
-}
+/**
+ * Helper function for 'stats' so it can be used either incrementally:
+ *
+ *    let consolidatedStats
+ *    while (collectingData) {
+ *      let newData = collectMoreData()
+ *      consolidatedStats = newData.reduce(stats, consolidatedStats)
+ *    }
+ *
+ * or in a single pass:
+ *
+ *    const consolidatedStats = allTheRawData.reduce(stats)
+ */
+const statsInit = (value) => ({
+  max: value,
+  min: value,
+  total: value,
+  count: 1,
+})

@@ -1,10 +1,11 @@
-const myself = {
-  aboutMe: "Functional equivalents of JavaScript's native operators."
-}
-const { pluralize } = require('./general')
-const { orReduce, andReduce, sum, product } = require('./reducers')
+/**
+  Functional equivalents of JavaScript's native operators. ~~Run 'allAboutMe' to get a list of all of them.~~
+  @module
+*/
+const { pluralize } = require('./meta')
+const { orReducer, andReducer, iterReducer, sum, product } = require('./reducers')
 
-const op = (opType) => opFuncs[opType] ?? opFuncs.err(
+module.exports = (opType = 'aboutMe') => opFuncs[opType] ?? opFuncs.err(
   `Unsupported or invalid operator '${opType}'`,
   TypeError,
 )
@@ -13,13 +14,50 @@ const parityError = (opType, n = 2) => opFuncs.err(
   TypeError,
 )
 
+const compare = (type, params) => {
+  let func
+  switch (type) {
+    case 'lt':
+      func = (a, b) => (a < b)
+      break
+    case 'lte':
+      func = (a, b) => (a <= b)
+      break
+    case 'gt':
+      func = (a, b) => (a > b)
+      break
+    case 'gte':
+      func = (a, b) => (a >= b)
+      break
+    case 'eq':
+      func = (a, b) => (a === b)
+      break
+    default:
+      return opFuncs.err(
+        `Unsupported or invalid comparison operator '${type}'`,
+        TypeError
+      )
+  }
+  return (...params) => {
+    if (type === 'eq') {
+      if (params.length < 1) return parityError('eq', 1)
+      return params.reduce(andReducer(func), params[0])
+    }
+    else {
+      if (params.length <= 1) return parityError(type)
+      return params.reduce(andReducer(func))
+    }
+  }
+}
+
 const opFuncs = {
-  aboutMe: myself.aboutMe,
 
-  // non-chaining operators //
+  /** non-chaining operators */
 
-  id: (thing) => thing, // the identity function
+  identity: (thing) => thing,
+  id: function(thing) { this.identity(thing) }, // why no worky???
   first: (...things) => things[0],
+  last: (...things) => things.at(-1),
   err: (message, errType = Error) => (() => { throw new errType(message) })(),
 
   loop: (cond, exec, params = []) => {
@@ -42,6 +80,33 @@ const opFuncs = {
   // (or on/off) -- make fall-through more explicit and allow
   // execution to be 'switched' back on (instead of just breaking
   // out of the op entirely)
+  // Alternatively, make into enum closure/generator/simulator:
+  makeEnum: function mkEn (values) {
+    const names = [...values]
+    const entries = names.map((name) => [Symbol(), name])
+    const enumerables = names.reduce((enums, name) => {
+      enums[name] = Symbol()
+      return enums
+    }, {})
+    const byValue = Object.entries(enumerables).reduce((vals, [name, value]) => {
+      vals[value] = name
+      return vals
+    }, {})
+    const en = {
+      get names() { [...names] },
+      name: (sym) => byValue[sym],
+      extend: (newValues) => mkEn(names.concat(newValues)),
+      enumerate: function* () {
+        for (name of names) {
+          yield [name, enumerables[name]]
+        }
+      },
+    }
+    for (const name of names) {
+      en[Symbol()] = name
+    }
+    return en
+  },
   
   switcher: ({
     switchOn,
@@ -68,67 +133,45 @@ const opFuncs = {
     return result
   },
 
-  // chaining operators //
+  /** chaining operators (numeric) */
 
   add: (...params) => params.reduce(sum, 0),
   sub: (...params) => {
     if (params.length === 1) return -params[0]
     return params
-      .map((n, i) => i === 0 ? n : -n)
-      .reduce(sum, 0)
+      .slice(1)
+      .map((n) => -n)
+      .reduce(sum, params[0] ?? 0)
   },
-
   mult: (...params) => params.reduce(product, 1),
   div: (...params) => {
     if (params.length === 1) return 1 / params[0]
     return params
-      .map((n, i) => i === 0 ? n : 1 / n)
-      .reduce(product, 1)
+      .slice(1)
+      .map((n) => 1 / n)
+      .reduce(product, params[0] ?? 1)
   },
-
   pow: (...params) => params.reduce((a, b) => a ** b),
 
-  // logical operators (all short-circuiting) //
-  // (actually not short-circuiting, since parameters are evaluated at call time?)
+  /** chaining operators (logical) (short-circuiting)
+   (actually not short-circuiting? since parameters are evaluated at call time?)
+  */
 
-  // 'choose' does not short-circuit by default, but it's easy to implement:
-  // just pass functions and call the result 👇
-  // `op('choose')(isSpam(x), () => doSpamThing(x), () => doEggsThing(x))()`
+  /** 'choose' does not short-circuit by default, but it's easy to implement:
+   just pass functions and call the result 👇
+   `op('choose')(isSpam(x), () => doSpamThing(x), () => doEggsThing(x))()`
+  */
   choose: (cond, ifTrue, ifFalse) => cond ? ifTrue : ifFalse,
 
-  lt: (...params) => {
-    if (params.length <= 1) return parityError('lt')
-    return andReduce(params, (a, b) => (a < b))
-  },
-  lte: (...params) => {
-    if (params.length <= 1) return parityError('lte')
-    return andReduce(params, (a, b) => (a <= b))
-  },
-  gt: (...params) => {
-    if (params.length <= 1) return parityError('gt')
-    return andReduce(params, (a, b) => (a > b))
-  },
-  gte: (...params) => {
-    if (params.length <= 1) return parityError('gte')
-    return andReduce(params, (a, b) => (a >= b))
-  },
-  
-  eq: (...params) => {
-    if (params.length < 1) return parityError('eq', 1)
-    return andReduce(params, (a, b) => a === b, params[0])
-  },
+  lt: compare('lt'),
+  lte: compare('lte'),
+  gt: compare('gt'),
+  gte: compare('gte'),
+  eq: compare('eq'),
 
-  any: (paramIter, test = (a) => !!a) => orReduce(
-    paramIter,
-    (_, thing) => test(thing),
-    null
-  ),
-
-  all: (paramIter, test = (a) => !!a) => andReduce(
-    paramIter,
-    (_, thing) => test(thing),
-    null
-  ),
+  any: (iter, test = (a) => !!a) =>
+    iterReducer(iter, (soFar, thing) => soFar || test(thing), false),
+  all: (iter, test = (a) => !!a) =>
+    iterReducer(iter, (soFar, thing) => soFar && test(thing), true),
 }
 
-module.exports = op

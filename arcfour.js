@@ -1,32 +1,22 @@
-const fs = require('fs')
+const fsp = require('fs').promises
 const {
-  range,
-  arrayify,
-  swap,
-  indexWrapify,
-  random: {
-    randInt
-  },
+  sequences: { range, repeat, swap, WrappedBoundsArray },
+  random: { randInt },
 } = require('./utils')
-
-// TODO: use async readFile
-const fileToBytes = (path) => new Uint8Array(fs.readFileSync(path))
 
 const bytesToString = (bytes) => String.fromCharCode(...bytes)
 
-const stringToBytes = (string) => new Uint8Array(
-  arrayify( (i) => string.charCodeAt(i), string.length )
-)
+const stringToBytes = (string) =>
+  new Uint8Array(repeat((i) => string.charCodeAt(i), string.length))
 
-const parseHex = (strings) => new Uint8Array(
-  [...strings].map( (s) => Number('0x' + s) )
-)
-const parseDec = (strings) => new Uint8Array(
-  [...strings].map(Number)
-)
+const parseHex = (strings) =>
+  new Uint8Array([...strings].map((s) => Number('0x' + s)))
+
+const parseDec = (strings) => new Uint8Array([...strings].map(Number))
 
 const setup = (key, N) => {
-  const state = indexWrapify([...range(256)])
+  const state = new WrappedBoundsArray(...range(256))
+  console.assert(state[state.length] === state[0])
   console.assert(state[-1] === state[state.length - 1])
   let j = 0
   for (const _ of range(N)) {
@@ -39,7 +29,6 @@ const setup = (key, N) => {
 }
 
 const crypt = (bytes, state) => {
-  console.assert(state[state.length] === state[0])
   const output = []
   let i = 0
   let j = 0
@@ -53,33 +42,41 @@ const crypt = (bytes, state) => {
   return new Uint8Array(output)
 }
 
-const saber = (iVec, cipher, keyText, N, encode) => {
+const saber = (iVec, cipher, keyText, N) => {
   const key = new Uint8Array([...stringToBytes(keyText), ...iVec])
   const state = setup(key, N)
   return crypt(cipher, state)
 }
 
-module.exports = {
-  // TODO: write to file (./output.cs) instead of console (unless output == null)
-  encode: (key, { N = 1, input = './input.cs', output } = {}) => {
-    const cipher = new Uint8Array(fs.readFileSync(input))
-    const iVec = arrayify(() => randInt(256), 10)
-    console.log(new Uint8Array([...iVec, ...saber(iVec, cipher, key, N)]))
-  },
-  decode: (key, { N = 1, input = './input.cs', output } = {}) => {
-    const cipher = new Uint8Array(fs.readFileSync(input))
-    console.log(
-      bytesToString(saber(cipher.slice(0, 10), cipher.slice(10), key, N))
-    )
-  },
+module.exports.encode = async (
+  key,
+  { N = 1, input = './input.cs', output } = {}
+) => {
+  const cipher = new Uint8Array(await fsp.readFile(input))
+  const iVec = repeat(() => randInt(256), 10)
+  const outputBytes = new Uint8Array([...iVec, ...saber(iVec, cipher, key, N)])
+  console.log(outputBytes)
+  if (output != null) await fsp.writeFile(outputBytes, output)
+}
+
+module.exports.decode = async (
+  key,
+  { N = 1, input = './input.cs', output } = {}
+) => {
+  const cipher = new Uint8Array(await fsp.readFile(input))
+  const outputString = bytesToString(
+    saber(cipher.slice(0, 10), cipher.slice(10), key, N)
+  )
+  console.log(outputString)
+  if (output != null) await fsp.writeFile(outputString, output)
 }
 
 // test:
-;(() => {
-  module.exports.decode(
-    'ThomasJefferson',
-    { input: 'C:/Users/malcolm.mccrimmon/Downloads/cstest/CKNIGHT.CS1' },
-  )
+;(async () => {
+  await module.exports.decode('ThomasJefferson', {
+    input: './ctest/CKNIGHT.CS1',
+    output: './ctest/CKNIGHT.GIF',
+  })
 })()
 
 /*
@@ -168,4 +165,3 @@ B3 2B 0D 52 66 17 A6 21 04 97 FA 93 3A 9E
 //const keyText = 'asdfg'
 const keyText = 'SecretMessageforCongress'
 */
-

@@ -1,110 +1,114 @@
-const myself = {
-  aboutMe: "Functions for working with numbers, especially lists of numbers."
-}
-const { print, len, arrayify, range } = require('./general')
-const { sum, product, diffsCalculator } = require('./reducers')
+/**
+  Functions for working with numbers and sequences of numbers.
+  @module
+*/
+const { range } = require('./sequences')
+const { sum, diffsCalculator } = require('./reducers')
 const op = require('./operators')
 
-myself.Complex = "Complex numbers. Why not??"
-const Complex = class {
+/** Complex numbers. Why not?? */
+// TODO: make immutable
+exports.Complex = class {
   constructor(...params) {
-    this.re = 0
-    this.im = 0
-    if (params.length) {
-      if (typeof params[0] === 'object') {
-        let { re, im } = params[0]
-        this.re = re ?? 0
-        this.im = im ?? 0
-      }
-      else {
-        let [ re, im ] = params
-        this.re = Number(re)
-        this.im = Number(im ?? 0)
+    if (params.length === 1) {
+      const param = params[0]
+      if (param != null && typeof param === 'object') {
+        params = [ param.r, param.i ]
       }
     }
+    const [ r, i ] = params
+    this.r = Number(r ?? 0)
+    this.i = Number(i ?? 0)
   }
 
   #checkType(other) {
     if (other instanceof Complex) return other
-    if (typeof other !== 'object') {
-      return new Complex(Number(other), 0)
-    }
-    return new Complex(other)
+    else return new Complex(other)
   }
 
-  add(other) {
+  plus(other) {
     other = this.#checkType(other)
-    return new Complex(this.re + other.re, this.im + other.im)
+    return new Complex(this.r + other.r, this.i + other.i)
   }
 
-  sub(other) {
+  minus(other) {
     other = this.#checkType(other)
-    return this.add(new Complex(-other.re, -other.im))
+    return new Complex(this.r - other.r, this.i - other.i)
   }
 
   mult(other) {
     other = this.#checkType(other)
-    const [ re, im ] = [
-      (this.re * other.re) - (this.im * other.im),
-      (this.re * other.im) + (this.im * other.re),
+    const [ r, i ] = [
+      (this.r * other.r) - (this.i * other.i),
+      (this.r * other.i) + (this.i * other.r),
     ]
-    return new Complex({ re, im })
+    return new Complex(r, i)
   }
 }
 
-myself.sieve = "Sieve of Eratosthenes. Just for funsies. Might refactor into a bignum generator...somehow."
-const sieve = (n) => {
+/** Sieve of Eratosthenes. Just for funsies. */
+// TODO: add (partially-)precalculated Array/Set parameter
+exports.sieve = (n, /* precalc = [false, false, true] <-like-a-dis */) => {
   n = Math.abs(n)
-  const isPrime = Array(n + 1).fill(true)
-  isPrime[0] = false
-  isPrime[1] = false
+  const numbers = Array(n + 1).fill(true)
+  numbers[0] = false
+  numbers[1] = false
   let candidate = 2
   while (candidate ** 2 <= n) {
-    while (!isPrime[candidate]) candidate += 1
-    for (const i of range(candidate * 2, n + 1, candidate)) {
-      isPrime[i] = false
+    while (!numbers[candidate]) candidate += 1
+    for (const i of range(candidate ** 2, n + 1, candidate)) {
+      numbers[i] = false
     }
     candidate += 1
   }
-  return isPrime
+  return numbers.reduce((primes, isPrime, i) => {
+    if (isPrime) primes.add(i)
+    return primes
+  }, new Set())
 }
 
-myself.isPrime = "Also just for funsies. Will replace with fancier test (e.g. Miller-Rabin) later."
-const isPrime = (n) => sieve(n)[n]
+/** Also just for funsies. Will replace with fancier test (e.g. Miller-Rabin) later. */
+exports.isPrime = (n) => exports.sieve(n).has(n)
 
-myself.isNum = "Checks the type of the given value against both 'number' and 'bigint'"
-const isNum = (thing) => ['number', 'bigint'].includes(typeof thing)
+/** Checks the type of the given value against both 'number' and 'bigint' */
+exports.isNum = (thing) => ['number', 'bigint'].includes(typeof thing)
 
-myself.isInt = "Checks if the given value is an integer (bigint OR number)."
-const isInt = (thing) => typeof thing === 'bigint' || Number.isInteger(thing)
+/** Checks if the given value is an integer (BigInt OR Number). */
+exports.isInt = (thing) => typeof thing === 'bigint' || Number.isInteger(thing)
 
-myself.roundDecimal = "Rounds (towards zero) to a given number of decimal places."
-const roundDecimal = (value, places = 2) => {
+/** Math.abs, but also works with BigInts. */
+exports.absolute = (num) => num < 0 ? -num : num
+
+/** Rounds (towards zero) to a given number of decimal places. */
+exports.roundDecimal = (value, places = 2) => {
   if (typeof value !== 'number' || Number.isInteger(value)) return value
   const magnitude = 10 ** places
   return Math.trunc(value * magnitude) / magnitude
 }
 
-myself.arithmeticMean = "Calculates the arithmetic mean of a list of numbers. Can also be used to calculate the 'sample mean' (e.g. for finding the variance)."
-const arithmeticMean = (values, isSample = false) => {
-  if (!len(values) || (values.length === 1 && isSample)) return NaN
+/** Calculates the arithmetic mean of a list of numbers. Can also be used to calculate the 'sample mean' (e.g. for finding the variance). */
+exports.arithmeticMean = (values, isSample = false) => {
+  if (values == null
+    || !values.length
+    || (values.length === 1 && isSample)
+  ) return NaN
   return values.reduce(sum) / (isSample ? values.length - 1 : values.length)
 }
 
-myself.stdDeviation = "Calculates the standard deviation of a list of numbers. Assumes the list is a sample by default, but can also be used on populations."
-const stdDeviation = (values, isSample = true) => {
-  const mean = arithmeticMean(values, isSample)
+/** Calculates the standard deviation of a list of numbers. Assumes the list is a sample by default, but can also be used on populations. */
+exports.stdDeviation = (values, isSample = true) => {
+  const mean = exports.arithmeticMean(values, isSample)
   const diffs = values.reduce(diffsCalculator(mean), [])
-  const variance = arithmeticMean(diffs)
+  const variance = exports.arithmeticMean(diffs)
   return Math.sqrt(variance)
 }
 
-myself.timeConverter = "Converts between different units of time (default: converts to ms)."
-const timeConverter = (
+/** Converts between different units of time. By default, it converts from ms to the smallest unit that gives a result < 100, or the largest supported unit if none do. */
+exports.timeConverter = (
   time,
-  fromUnits,
+  fromUnits = 'ms',
   {
-    toUnits = 'ms',
+    toUnits,
     verbose = false,
   } = {}
 ) => {
@@ -117,8 +121,18 @@ const timeConverter = (
     years: 365.25,
   }
   const unitNames = Object.keys(allUnits)
+  fromUnits = codifyUnits(fromUnits)
+  toUnits = codifyUnits(toUnits)
+
+  const log = (result, to = toUnits, v = verbose) => {
+    if (v) {
+      console.log(`timeConverter: ${time} ${fromUnits} -> ${result} ${to}`)
+    }
+    return result
+  }
 
   const codifyUnits = (rawUnits) => {
+    if (rawUnits == null) return rawUnits
     let units = rawUnits.toLowerCase()
     if (!units.endsWith('s')) units += 's'
     if (units === 'milliseconds') units = 'ms'
@@ -127,71 +141,78 @@ const timeConverter = (
     }
     return units
   }
-  
-  const result = (time, factors = [1], operator = 'first') => {
-    const factored = op(operator)(time, ...factors)
-    if (verbose) {
-      console.log(`timeConverter: ${time} ${fromUnits} -> ${factored} ${toUnits}`)
+
+  if (toUnits == null) {
+    const biggestUnit = unitNames.at(-1)
+    for (const unit of unitNames) {
+      const result = timeConverter(time, fromUnits, { toUnits: unit, verbose: false })
+      if (result < 100 || unit === biggestUnit) {
+        return log(result, unit, true)
+      }
     }
-    return factored 
   }
 
-  fromUnits = codifyUnits(fromUnits)
-  toUnits = codifyUnits(toUnits)
   const fIndex = unitNames.indexOf(fromUnits)
   const tIndex = unitNames.indexOf(toUnits)
   const unitDiff = fIndex - tIndex
+  if (unitDiff === 0) return log(time)
   const factors = []
-  if (unitDiff === 0) return result(time)
   let [ lesser, greater ] =
     unitDiff < 0 ? [ fIndex, tIndex ] : [ tIndex, fIndex ]
   while (lesser < greater) {
     factors.push(allUnits[unitNames[greater]])
     greater -= 1
   }
-  return result(time, factors, unitDiff < 0 ? 'div' : 'mult')
+  const factored = op(unitDiff < 0 ? 'div' : 'mult')(time, ...factors)
+  return log(factored)
 }
 
-myself.fromBase = "Computes the decimal equivalent of some other number, given as a radix (base) and two arrays of Numbers representing the digits of the characteristic and mantissa (a.k.a. the digits before and after the decimal point). For example, 0xFF80 would be `fromBase(16, [15, 15, 8, 0])`. Supports negative and even fractional bases--for example, twelve and a half in base minus-ten is `193.5`, while the same in base Pi is approximately `102.13002112001101...`"
-// TODO: support complex radixes, somehow
-const fromBase = (radix, intDigits = [], mantissa = []) => {
-  let result = 0
-  // use BigInts if possible
-  if (mantissa.length === 0 && isInt(radix)) {
-    result = 0n
-    radix = BigInt(radix)
-    intDigits = intDigits.map(digit => BigInt(digit))
+/** Makes numbers a bit nicer to read by appending their short-form names (but reduces precision). */
+exports.niceNumber = (num) => {
+  const postfixes =
+    [
+      '', 'k', 'M', 'B', 'T',
+      ' Quad.', ' Quint.', ' Sext.', ' Sept.', ' Oct.', ' Non.', ' Dec.'
+    ]
+  let factor = 0
+  while (num >= 1000 && factor < postfixes.length - 1) {
+    factor += 1
+    num /= 1000
   }
+  return '' + exports.roundDecimal(num) + postfixes[factor]
+}
+
+/** Computes the decimal equivalent of some other number, given as a radix (base) and two arrays of nonnegative integers representing the digits of the characteristic and mantissa (a.k.a. the digits before and after the decimal point). For example, 0xFF80 would be `fromBase(16, [15, 15, 8, 0])` (which correctly returns 65408). Supports negative and even fractional bases--for example, `fromBase(-10, [1, 9, 3], [5])` reveals that twelve and a half in base minus-ten is 193.5, while the same in base Pi is approximately 102.13002112001101... */
+// TODO: support complex radixes, somehow?
+// TODO: implement inverse function that translates a decimal number into
+// an arbitrary-base representation (to some finite precision)
+exports.fromBase = (radix, intDigits = [], mantissa = []) => {
   const absBase = Math.abs(radix)
+  let result = 0
   for (const [i, digit] of intDigits.reverse().entries()) {
-    if (typeof radix === 'bigint') i = BigInt(i)
-    if (digit >= absBase) console.warn(`${digit} is supposed to be less than ${radix}, dummy`)
+    if (digit >= absBase) console.warn(`${digit} is supposed to be less than ${absBase}, dummy`)
     result += digit * (radix ** i)
   }
   for (const [i, digit] of [0].concat(mantissa).entries()) {
-    if (typeof radix === 'bigint') i = BigInt(i)
-    if (digit >= absBase) console.warn(`${digit} is supposed to be less than ${radix}, dummy`)
+    if (digit >= absBase) console.warn(`${digit} is supposed to be less than ${absBase}, dummy`)
     result += digit * (radix ** -i)
   }
   return result
 }
 
-myself.epochToDuration = "Recently encountered an API that mistakenly interpreted durations (number of milliseconds) as timestamps. This function is a wrapper for Date.parse, translating those mistaken dates back into ms."
+/** fromBase, but uses BigInts. */
+exports.fromBaseBigInt = (radix, intDigits = []) => {
+  const absBase = exports.absolute(radix)
+  let result = 0n
+  for (const [i, digit] of intDigits.reverse().entries()) {
+    i = BigInt(i)
+    if (digit >= absBase) console.warn(`${digit} is supposed to be less than ${absBase}, dummy`)
+    result += digit * (radix ** i)
+  }
+}
+
+// TODO: test, export
+/** Recently encountered an API that mistakenly interpreted durations (number of milliseconds) as timestamps. This function is a wrapper for Date.parse, translating those mistaken dates back into ms. */
 const epochToDuration = (dateString) =>
   Date.parse(dateString.replace(' ', 'T'))
 
-module.exports = {
-  // docs: () => print(myself),
-  aboutMe: () => myself.aboutMe,
-  allAboutMe: () => myself,
-  sieve,
-  isPrime,
-  isNum,
-  isInt,
-  roundDecimal,
-  arithmeticMean,
-  diffsCalculator,
-  stdDeviation,
-  timeConverter,
-  fromBase,
-}

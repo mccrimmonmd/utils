@@ -1,44 +1,54 @@
 const fs = require('fs')
 const path = require('path')
 
-const myself = {
-  aboutMe: "Functions for working with objects, especially JSON."
-}
+/**
+  Functions for working with objects, especially JSON.
+  @module
+*/
+
 const {
-  print,
   isEmpty,
-  isIterable,
   getSorter,
+} = require('./meta')
+const {
+  isIterable,
   getIter,
-} = require('./general')
+} = require('./sequences')
 const { sum, product } = require('./reducers')
 
-myself.merge = "Merges a secondary or 'fallback' object into a primary or 'reference' object. Returns a new object that matches the primary, plus all non-empty values from the secondary that are empty in the primary. Uses general.isEmpty to determine what counts as empty."
-const merge = (
-  primary, secondary,
-  {
-    alwaysEmpty = ['undefined', 'null'],
-    neverEmpty = [0],
-  } = {}
-) => {
+/** For the object constructor pattern where an options object is provided as a parameter, and the object's instance variables have the same names as the options. Example: `constructor({ a = 'helf', b = 42, c } = {}) { instanceFromOptions(this, { a, b, c }); }` is equivalent to: `constructor({ a = 'helf', b = 42, c } = {}) { this.a = a; this.b = b; this.c = c; }` (even shorter without defaults--although it isn't self-documenting this way: `constructor(options) { instanceFromOptions(this, options); }`). Can also be used outside of constructors, for (contrived) example: `const myFancySet = instanceFromOptions(new Set(someIterable), { extraProperty: 'helf', secretFunction: () => console.log('You found me!') })` */
+exports.initializeFromOptions = (obj, options) => {
+  for (const [key, val] of Object.entries(options)) {
+    obj[key] = val
+  }
+  return obj
+}
+
+/** Merges a secondary or 'fallback' object into a primary or 'reference' object. Returns a new object that matches the primary, plus all non-empty values from the secondary that are empty in the primary. Uses general.isEmpty to determine what counts as empty. */
+exports.merge = (primary, secondary) => {
+  const empty = (thing) => (
+    ['undefined', 'null'].contains(thing) || isEmpty(thing)
+  )
   if (primary == null || secondary == null) return primary ?? secondary
   let merged = { ...primary }
-  let options = [alwaysEmpty, neverEmpty]
   for (const [key, val] of Object.entries(secondary)) {
-    if (isEmpty(merged[key], ...options) && !isEmpty(val, ...options)) {
+    if (empty(merged[key]) && !empty(val)) {
       merged[key] = val
     }
   }
   return merged
 }
 
-myself.recombine = "Sort of like Python's 'zip' function, generalized for Objects. Or: sort of like an Excel pivot table, generalized for JSON. Haven't come up with a better way to describe it except by example (see source)."
+/** Sort of like Python's 'zip' function, generalized for Objects. Or: sort of like an Excel pivot table, generalized for JSON. Haven't come up with a better way to describe it except by example (see source). */
 ;`
 > data = [{ id: xid, xKey: xVal1 }, { id: xid, xKey: xVal2, xKey2: xVal3 }, { id: yid, yKey: yVal1 }, ...]
 > recombine(data, (obj) => obj.id)
 { xid: { xKey: [xVal1, xVal2, ...], xKey2: [xVal3, ...] }, yid: { yKey: [yVal1, ...] }, ...}
 ;`
-const recombine = (
+// TODO: refactor as 'remix', a more powerful version that can split as
+// well as merge sub-objects, for example if the new keys are derived from
+// a nested array of enum-like properties (e.g. ingredients in a recipe)
+exports.recombine = (
   listOfObjects,
   keyGetter,
   {
@@ -50,9 +60,7 @@ const recombine = (
     const groupKey = keyGetter(obj)
     const group = allGroups[groupKey] ?? {}
     for (const [key, val] of Object.entries(obj)) {
-      if (val === groupKey && !preserveIds) {
-        continue
-      }
+      if (val === groupKey && !preserveIds) continue
       let bucket = group[key] ?? []
       if (showDuplicates || !bucket.includes(val)) bucket.push(val)
       group[key] = bucket
@@ -62,47 +70,54 @@ const recombine = (
   }, {})
 }
 
-myself.allValues = "Returns an array of every unique value set to the given key among the provided list of objects."
-const allValues = (listOfObjects, field) => {
-  return [ ...new Set(listOfObjects.map(obj => obj[field])) ]
+/** Array.prototype.map, generalized for other iterable and non-iterable objects. */
+exports.remap = (obj, mapper) => {
+  if (isIterable(obj)) return [...obj].map(mapper)
+  const remapped = {}
+  for (const [key, value] of Object.entries(obj)) {
+    remapped[key] = mapper(value, key, obj)
+  }
+  return remapped
 }
 
-myself.allKeys = "Returns an array of every unique key among the objects provided. Takes an optional regular expression to filter the results."
-const allKeys = (listOfObjects, regex = /(?:)/) => {
-  // The empty regex /(?:)/ matches any string
+/** Returns an array of every unique value set to the given key among the provided list of objects. */
+exports.allValues = (listOfObjects, field) =>
+  [ ...new Set(listOfObjects.map(obj => obj[field])) ]
+
+/** Returns an array of every unique key among the objects provided. Takes an optional regular expression to filter the results. */
+exports.allKeys = (listOfObjects, regex = /(?:)/) => {
+  // The empty regex `/(?:)/` matches any string
   const uniqueKeys = new Set(listOfObjects.flatMap(Object.keys))
   return [...uniqueKeys.values().filter(key => regex.test(key))]
 }
 
-myself.filter = {
-  object: "Takes an object and returns a new object containing only the keys (or values) that match (or don't match) the provided filter. The filter can be a single value to match, an iterable of possible matches, or a regular expression."
-}
-const filterObject = (
+const filterObject =
+/** Takes an object and returns a new object containing only the keys (or values) that match (or don't match) the provided filter. The filter can be a single value to match, a function that returns a boolean, an iterable of possible matches, or a regular expression. By default, it filters out falsy keys. */
+exports.filter.object = (
   obj,
-  filter,
-  {
-    filterOn = 'keys',
-    includeOnMatch = true,
-  } = {}
+  filter = (value) => !!value,
+  { filterOn = 'keys', includeOnMatch = true } = {}
 ) => {
   if (obj == null) return obj
   let passesFilter
-  if (isIterable(filter)) {
+  if (typeof filter === 'function') {
+    passesFilter = (value) => filter(value) === includeOnMatch
+  } else if (filter instanceof RegExp) {
+    passesFilter = (value) => filter.test(value) === includeOnMatch
+  } else if (isIterable(filter)) {
     filter = new Set(filter)
     passesFilter = (value) => filter.has(value) === includeOnMatch
-  }
-  else if (filter instanceof RegExp) {
-    passesFilter = (value) => filter.test(value) === includeOnMatch
-  }
-  else {
+  } else {
+    ;`
     if (filter === undefined) {
-      console.warn("filter is 'undefined'; this may be unintentional")
+      console.warn("filter is 'undefined'; this is likely unintentional")
       console.warn("pass a value, iterable, or regex to match against as the second parameter")
     }
+    ;`
     passesFilter = (value) => (value === filter) === includeOnMatch
   }
-  const filtered = Object.entries(obj).filter(
-    ([key, value]) => passesFilter(filterOn === 'keys' ? key : value)
+  const filtered = Object.entries(obj).filter(([key, value]) =>
+    passesFilter(filterOn === 'keys' ? key : value)
   )
   return Object.fromEntries(filtered)
 }
@@ -119,35 +134,38 @@ const compareBy = (type) => (a, b, options = {}) => {
     ...b
   }
 }
-// <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set#set_composition>
-// myself.compareBy = 'diff, both, either, xor: ...'
+
+/** <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Set#set_composition>
+ * diff, both, either, xor: */
 const compareDiff   = compareBy('diff')
 const compareBoth   = compareBy('intersection')
 const compareEither = compareBy('union')
 const compareXor    = compareBy('biDiff')
 
-myself.extractNested = "Flattens (by one) the given object, returning the flattened values and, separately, any remaining nested values."
-const extractNested = (obj) => {
-  let flat = {}
-  let nested = {}
-  for (const [key, value] of Object.entries(obj)) {
-    if (value != null && typeof value === 'object') {
-      nested[key] = value
-    }
-    else {
-      flat[key] = value
-    }
-  }
-  return { flat, nested }
+/** Separates the given object's contents into 'flat' primitives and nested objects (including Arrays, but not including null). */
+exports.extractNested = (obj) => {
+  return Object.entries(obj).reduce(
+    ({ flat, nested }, [ key, value ]) => {
+      if (value != null && typeof value === 'object') {
+        nested[key] = value
+      }
+      else {
+        flat[key] = value
+      }
+      return { flat, nested }
+    },
+    { flat: {}, nested: {} }
+  )
 }
 
-myself.escapeCsvEntry = "Helper function for 'toCsv'. Converts an object to a string and escapes any quotes, commas, or newlines."
+/** Helper function for 'toCsv'. Converts an object to a string and escapes any quotes, commas, or newlines. */
 const escapeCsvEntry = (entry) => {
   entry = String(entry ?? '')
   return /,|\n|"/.test(entry) ? `"${entry.replaceAll('"', '""')}"` : entry
 }
-myself.toCsv = "Converts a list of objects into a CSV file and returns the result as a string. Also writes the output to the given destination ('./output.csv' by default), unless fileName or filePath are set to null."
-const toCsv = (
+
+/** Converts a list of objects into a CSV file and returns the result as a string. Also writes the output to the given destination ('./output.csv' by default), unless fileName or filePath are set to null. */
+exports.toCsv = (
   listOfObjects,
   {
     fileName = 'output.csv',
@@ -155,9 +173,9 @@ const toCsv = (
     sortHeader = false
   } = {}
 ) => {
-  const makeLine = (header, obj = null) => {
-    return header.map(key => escapeCsvEntry(obj ? obj[key] : key)).join(',')
-  }
+  const makeLine = (header, obj = null) =>
+    header.map(key => escapeCsvEntry(obj ? obj[key] : key)).join(',')
+  
   let header = []
   let body = []
   if (listOfObjects.length === 0) {
@@ -170,11 +188,12 @@ const toCsv = (
   }
   let output = [makeLine(header), ...body]
   if (fileName != null && filePath != null) {
+    const destination = path.join(filePath, fileName)
     try {
-      fs.writeFileSync(path.join(filePath, fileName), output.join('\n'))
+      fs.writeFileSync(destination, output.join('\n'))
     }
     catch (err) {
-      console.log(`Error writing data to '${fileName}': ${err}`)
+      console.log(`Error writing data to '${destination}': ${err}`)
       let extra = output.length - 100
       let elided = ''
       if (extra > 0) {
@@ -187,57 +206,84 @@ const toCsv = (
   return output
 }
 
-myself.count = "Calculates the total of a list of objects. The number each object represents is determined by the given function (default Number())."
-const count = (listOfObjects, getValue = (obj) => Number(obj)) =>
+/** Calculates the total of a list of objects. The number each object represents is determined by the given function (default: Number()). */
+exports.count = (listOfObjects, getValue = Number) =>
   listOfObjects.map(getValue).reduce(sum, 0)
 
-myself.multiply = "Same as count, but with multiplication instead of addition."
-const multiply = (listOfObjects, getValue = (obj) => Number(obj)) =>
+/** Same as count, but with multiplication instead of addition. */
+exports.multiply = (listOfObjects, getValue = Number) =>
   listOfObjects.map(getValue).reduce(product, 1)
 
-myself.makeEnum = "Factory for creating enum-like objects that associate Strings with Symbols."
-const makeEnum = (...names) => {
+/** TODO */
+exports.Enum = class {
+  constructor(...names) {
+    if (names.length === 1 && typeof names[0] !== 'string') {
+      names = names[0]
+    }
+    for (const name of names) {
+      this[name] = Symbol()
+    }
+    return Object.freeze(this)
+  }
+
+  *entries() {
+    const exclude = ['entries', 'match']
+    yield* Object.entries(this).filter(([key, value]) => !exclude.includes(key))
+  }
+  
+  match(matchAgainst, cases = {}, defaultCase) {
+    const err = (caseName) => {
+      throw Error(`Non-exhaustive match: ${caseName} is unaccounted for with no defaultCase`)
+    }
+    let returnValue
+    let matched = false
+    for (const [name, sym] of this.entries()) {
+      const exec = cases[sym] ?? defaultCase ?? err(`'${name}'`)
+      if (sym === matchAgainst) {
+        if (matched) continue
+        else {
+          returnValue = exec()
+          matched = true
+        }
+      }
+    }
+    if (matched) return returnValue
+    else if (defaultCase != null) return defaultCase()
+    else err('symbol to match')
+  }
+}
+
+/**
+ * Factory for creating enum-like objects that associate Strings with Symbols.
+ * (deprecated; use Enum class instead)
+ */
+exports.makeEnum = (...names) => {
   if (names.length === 1 && isIterable(names[0])) {
     names = names[0]
   }
-  const en = {
+  const enumerable = {
     allNames: () => [...names]
   }
   for (const name of names) {
     if (name === 'allNames') throw new Error('Enums reserve the name "allNames" for enumerating their values; please choose a different name')
-    en[name] = Symbol()
+    enumerable[name] = Symbol()
   }
-  return en
+  return enumerable
 }
 
-myself.filter.many = "Convenience function for mapping filter.object to a list of multiple objects."
-myself.filter.xxxx = "Convenience functions for using filter.object with preset options: byKeys (default), byValues, excludeKeys, excludeValues" 
+/** Convenience function for mapping filter.object to a list of multiple objects. */
+exports.filter.many = (listOfObjects, filter, options) =>
+  listOfObjects.map((obj) => filterObject(obj, filter, options))
 
 const valOpts = { filterOn: 'values' }
 const excludeOpts = { includeOnMatch: false }
 const excludeValOpts = { filterOn: 'values', includeOnMatch: false }
 
-module.exports = {
-  // docs: () => print(myself),
-  aboutMe: () => myself.aboutMe,
-  allAboutMe: () => myself,
-  merge,
-  recombine,
-  allValues,
-  allKeys,
-  filter: {
-    object: filterObject,
-    many: (listOfObjects, filter, options) =>
-      listOfObjects.map(obj => filterObject(obj, filter, options)),
-    byKeys: (obj, filter) => filterObject(obj, filter),
-    byValues: (obj, filter) => filterObject(obj, filter, valOpts),
-    excludeKeys: (obj, filter) => filterObject(obj, filter, excludeOpts),
-    excludeValues: (obj, filter) => filterObject(obj, filter, excludeValOpts),
-  },
-  extractNested,
-  escapeCsvEntry,
-  toCsv,
-  count,
-  multiply,
-  makeEnum,
-}
+// TODO: figure out how to 'group' these exports(?) so they
+// can be documented together, with minimal duplication
+/** Convenience functions for using filter.object with preset options: byKeys (default), byValues, excludeKeys, excludeValues */ 
+exports.filter.byKeys = (obj, filter) => filterObject(obj, filter)
+exports.filter.byValues = (obj, filter) => filterObject(obj, filter, valOpts)
+exports.filter.excludeKeys = (obj, filter) => filterObject(obj, filter, excludeOpts)
+exports.filter.excludeValues = (obj, filter) => filterObject(obj, filter, excludeValOpts)
+

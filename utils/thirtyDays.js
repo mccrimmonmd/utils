@@ -1,9 +1,51 @@
-const { range, timeIt, findDupes, arrayify } = require('./general')
+/** TODO: document
+ * @module
+ */
+const { timeIt } = require('./meta')
+const { range, findDupes, repeat } = require('./sequences')
 const { roundDecimal, arithmeticMean } = require('./numbers')
 const { rollDice } = require('./random')
 const { sum } = require('./reducers')
 
-const playGame = (rounds = 6, days = 30, options = {}) => {
+const DIFFICULTY_LEVELS = [ 'blue', 'green', 'yellow', 'orange', 'red', 'black' ]
+const baseSettings = {
+  baseScore: 2,
+  highDie: 5,
+  highDieScore: 1,
+  singlesScore: 0,
+  tripScore: 1,
+  pairScore: 4,
+  pairDays: 1,
+  perfectScore: 7,
+  perfectDays: 7,
+}
+const DIFFICULTY_SETTINGS = {
+  blue: {
+    ...baseSettings,
+    baseScore: 0,
+    highDie: 6,
+  },
+  green: {
+    ...baseSettings,
+    baseScore: 0,
+  },
+  yellow: {
+    ...baseSettings,
+    baseScore: 1,
+  },
+  orange: baseSettings,
+  red: {
+    ...baseSettings,
+    baseScore: 3,
+  },
+  black: {
+    ...baseSettings,
+    baseScore: 3,
+    highDie: 4
+  },
+}
+
+exports.game = (rounds = 6, days = 30, options = {}) => {
   options = {
     verbose: false,
     ...options
@@ -30,8 +72,16 @@ const playGame = (rounds = 6, days = 30, options = {}) => {
   // const variation  = initObject()
   
   timeIt(() => {
-    for (const _ of range(rounds)) {
-      const results = playRound(days, options)
+    for (const round of range(rounds)) {
+      options =
+        rounds === DIFFICULTY_LEVELS.length ?
+          {
+            difficulty: DIFFICULTY_LEVELS[round],
+            ...options
+          }
+      : options
+      if (options.verbose) console.log(`*** ROUND ${round + 1} - difficulty: ${options.difficulty.toUpperCase()} ***`)
+      const results = exports.round(days, options)
       for (const [key, value] of Object.entries(results)) {
         stats[key].avg.push(value)
         stats[key].min = Math.min(value, stats[key].min)
@@ -46,23 +96,17 @@ const playGame = (rounds = 6, days = 30, options = {}) => {
   return stats
 }
 
-const playRound = (
+exports.round = (
   days = 30,
-  options = {},
-) => {
   options = {
     verbose: true,
     players: 2,
     dice: 4,
-    baseScore: 2,
-    highDie: 5,
-    highDieScore: 1,
-    singlesScore: 0,
-    tripScore: 1,
-    pairScore: 4,
-    pairDays: 1,
-    perfectScore: 7,
-    perfectDays: 7,
+    difficulty: 'orange'
+  },
+) => {
+  options = {
+    ...DIFFICULTY_SETTINGS[options.difficulty],
     ...options
   }
   const names = [
@@ -72,7 +116,7 @@ const playRound = (
     'Triple',
     'Perfect Roll'
   ]
-  const totals = arrayify(0, names.length)
+  const totals = repeat(0, names.length)
   const findDupeTypes = (dupeSets) => {
     const dupeTypes = []
     for (const [i, dupes] of dupeSets.entries()) {
@@ -142,7 +186,3 @@ const playRound = (
   }
 }
 
-module.exports = {
-  round: playRound,
-  game: playGame,
-}

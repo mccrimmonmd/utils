@@ -1,4 +1,4 @@
-const { isIterable, iterEqualsUnordered } = require('./general')
+const { isIterable, iterEqualsUnordered } = require('./sequences')
 
 module.exports = (
   objA,
@@ -21,12 +21,11 @@ module.exports = (
         return BigInt(objA) === objB
       }
     }
-
     return false
   }
 
-  if (typeOfA === 'number' && isNaN(objA)) {
-    return isNaN(objB)
+  if (isNaN(objA) || isNaN(objB)) {
+    return isNaN(objA) && isNaN(objB)
   }
 
   if (typeOfA === 'function') {
@@ -58,6 +57,8 @@ module.exports = (
    
     if (maxDepth === Infinity) {
       // circular reference tracking
+      // TODO: implement WeakSet tracking as detailed on MDN:
+      // <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakSet#detecting_circular_references>
       let wasComparedTo = Symbol.for('circularRefKey')
       let aComps = objA[wasComparedTo] ?? []
       let bComps = objB[wasComparedTo] ?? []
@@ -103,3 +104,4 @@ module.exports = (
 
   return false
 }
+

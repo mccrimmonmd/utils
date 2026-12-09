@@ -3,14 +3,20 @@ source $VIMRUNTIME/defaults.vim
 
 inoremap jj <ESC>
 nnoremap <C-j> i<CR><ESC>
-nnoremap <C-o> o<ESC>
-nnoremap <A-o> O<ESC>
+nnoremap <A-o> o<ESC>
+nnoremap <A-O> O<ESC>
+
+inoremap <C-PageUp> <C-PageDown>
+inoremap <C-PageDown> <C-PageUp>
+noremap <C-PageUp> <C-PageDown>
+noremap <C-PageDown> <C-PageUp>
 
 set relativenumber
 
 let mapleader = " "
 
 noremap <Leader>d :w !diff % - <CR>
+noremap <Leader>so :w<CR>:so %<CR>
 
 " these don't work?
 " nnoremap ; :
@@ -29,31 +35,10 @@ set tabstop=8 softtabstop=0
 
 augroup malVimrc
   autocmd!
-  " auto-save when tab or window loses focus (a la VS Code)
-  " autocmd BufLeave,FocusLost * silent! wall
+  " change .swp files to the actual file (no accidentally opening swap files)
+  " autocmd VimEnter *.swp :e <afile>(minus .swp)
 augroup END
 
-" *** GVIM SETTINGS ***
-" set guifont=Cascadia\ Code:h11
-"
-" noremap <Leader>ss :mks ~/Documents/sessions/
-" noremap <Leader>sm :mks! ~/Documents/sessions/main.vim <CR>
-" noremap <Leader>sc :mks! ~/Documents/sessions/coding.vim <CR>
-" noremap <Leader>ls :so ~/Documents/sessions/
-" noremap <Leader>lm :so ~/Documents/sessions/main.vim <CR>
-" noremap <Leader>lc :so ~/Documents/sessions/coding.vim <CR>
-"
-" TODO:
-"   - figure out how to load a session only when opening a 'null' window
-"   - figure out how to automatically load .vim files as sessions (while
-"   still allowing them to be edited somehow)
-"   - use `M/C/E/n` options on exit to save session as main, coding, or new
-"
-" augroup malGvimrc
-"   autocmd!
-"   autocmd BufLeave,FocusLost * silent! wall
-"   autocmd VimEnter *.vim :so <afile>
-"   autocmd VimLeavePre * let g:save_session=input("Save session? (Y/n) ")
-"   autocmd VimLeave * if g:save_session == "Y" | :mks! ~/Documents/sessions/main.vim | endif
-" augroup END
+syntax enable
+filetype plugin indent on
 

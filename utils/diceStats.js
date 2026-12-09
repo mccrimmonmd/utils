@@ -1,16 +1,21 @@
-const myself = {
-  aboutMe: "Functions for analyzing dice rolls."
-}
-const { print, arrayify } = require('./general')
+/**
+  Functions for analyzing dice rolls.
+  @module
+*/
+const { repeat } = require('./sequences')
 const { roundDecimal, isInt } = require('./numbers')
 const { rollDie, rollDice } = require('./random')
 const { allKeys } = require('./objects')
 
-myself.rollDie = "Simulates a single roll of a die. Defaults to d6."
-myself.rollDice = "Generates a list of random dice rolls. Defaults to 4d6."
+/** Simulates a single roll of a die. Defaults to d6. */
+exports.rollDie = rollDie
 
-myself.countSides = "Generates (or takes as a parameter) a list of dice rolls and returns an array counting the number of times each face came up (index 0 = number of 1s, etc.) Takes an optional parameter for using 'Reddit style' multiples, where duplicates only count if they're at the end."
-const countSides = (dice = 4, sides, rStyle = false) => {
+/** Generates a list of random dice rolls. Defaults to 4d6. */
+exports.rollDice = rollDice
+
+const countSides =
+/** Generates (or takes as a parameter) a list of dice rolls and returns an array counting the number of times each face came up (index 0 = number of 1s, etc.) Takes an optional parameter for using 'Reddit style' multiples, where duplicates only count if they're at the end. */
+exports.countSides = (dice = 4, sides, rStyle = false) => {
   // 'sides' is optional, but it can't be a default parameter because the
   // default is different depending on whether 'dice' is a number or an array
   if (isInt(dice)) {
@@ -21,7 +26,7 @@ const countSides = (dice = 4, sides, rStyle = false) => {
     dice = [...dice]
     sides = sides ?? Math.max(...dice)
   }
-  const multiples = arrayify(0, sides)
+  const multiples = repeat(0, sides)
   dice.reverse()
   for (const result of dice) {
     if (rStyle && result !== dice[0]) break
@@ -30,8 +35,9 @@ const countSides = (dice = 4, sides, rStyle = false) => {
   return multiples
 }
 
-myself.getShortNames = "Takes the counts returned by countSides and determines the number of times any side came up twice, three times, etc. Returns an object with keys in the form '2s', '3s', '4s', ..."
-const getShortNames = (multiples) => {
+const getShortNames =
+/** Takes the counts returned by countSides and determines the number of times any side came up twice, three times, etc. Returns an object with keys in the form '2s', '3s', '4s', ... */
+exports.getShortNames = (multiples) => {
   const names = {}
   for (const count of multiples) {
     if (count < 2) continue
@@ -41,8 +47,8 @@ const getShortNames = (multiples) => {
   return names
 }
 
-myself.getFullName = "Takes the object returned by getShortNames and translates the corresponding multiple into its english nickname (dubs, trips, etc.) Combinations of multiples (e.g. a double and a triple at the same time) are given their own special names."
-const getFullName = (...source) => {
+/** Takes the object returned by getShortNames and translates the corresponding multiple into its english nickname (dubs, trips, etc.) Each possible combination of multiples (e.g. a double and a triple at the same time) is given its own special name. */
+exports.getFullName = (...source) => {
   let shortNames
   if (typeof source[0] === 'object') shortNames = source[0]
   else {
@@ -61,31 +67,31 @@ const getFullName = (...source) => {
       return 'quints'
     case '4s':
       if (shortNamesArray.includes('2s')) return 'twoAndFour'
-      return 'quads'
+      else return 'quads'
     case '3s':
       if (count === 2) return 'twoTrips'
       else if (shortNamesArray.includes('2s')) return 'fullHouse'
-      return 'trips'
+      else return 'trips'
     case '2s':
       if (count === 3) return 'threePair'
       else if (count === 2) return 'twoPair'
-      return 'dubs'
+      else return 'dubs'
     default:
       console.warn(`unsupported short name ${shortName}; analysis functions may fail`)
       return shortName
   }
 }
 
-myself.generateMultiples = "Calls countSides the given number of times and aggregates the results in an array (for use by e.g. fullNameStats)."
-const generateMultiples = (
+/** Calls countSides the given number of times and aggregates the results in an array (for use by e.g. fullNameStats). */
+exports.generateMultiples = (
   amount = 1000,
   dice = 4,
   sides = 6,
   rStyle = false,
-) => arrayify(() => countSides(dice, sides, rStyle), amount)
+) => repeat(() => countSides(dice, sides, rStyle), amount)
 
-myself.printMultiples = "Takes a result from countSides and prints it to the console."
-const printMultiples = (multiples) =>
+/** Takes a result from countSides and prints it to the console. */
+exports.printMultiples = (multiples) =>
   console.log(multiples.sort(), '-', getShortNames(multiples))
 
 "Private helper function (for generating an initial value for the reduce in fullNameStats)."
@@ -117,10 +123,10 @@ const initializeNames = (results) => {
   return fullNames
 }
 
-myself.fullNameStats = "Takes a list of multiples (from countSides) and counts the number of times each type of multiple or combination appears in it. Takes an optional parameter to display the results as percentages instead of raw counts: when provided as a number, it is interpreted as the desired decimal precision (default 0)."
-const fullNameStats = (results, asPercentages = false) => {
+/** Takes a list of multiples (from countSides) and counts the number of times each type of multiple or combination appears in it. Takes an optional parameter to display the results as percentages instead of raw counts: when provided as a number, it is interpreted as the desired decimal precision (default 0). */
+exports.fullNameStats = (results, asPercentages = false) => {
   const shortNames = results.map(getShortNames)
-  const fullNames = shortNames.map(getFullName).reduce((counts, name) => {
+  const fullNames = shortNames.map(exports.getFullName).reduce((counts, name) => {
     counts[name] += 1
     return counts
   }, initializeNames(shortNames))
@@ -136,8 +142,8 @@ const fullNameStats = (results, asPercentages = false) => {
   return fullNames
 }
 
-myself.runStatsTest = "Takes a number and sides of dice to roll and the number of iterations to simulate, generates the results, and counts the total number and type of all multiples rolled."
-const runStatsTest = (
+/** Takes a number and sides of dice to roll and the number of iterations to simulate, generates the results, and counts the total number and type of all multiples rolled. */
+exports.runStatsTest = (
   {
     iters = 1000,
     verbose = false,
@@ -148,31 +154,17 @@ const runStatsTest = (
   } = {}
 ) => {
   const start = Date.now()
-  const results = generateMultiples(iters, dice, sides, rStyle)
+  const results = exports.generateMultiples(iters, dice, sides, rStyle)
   if (verbose) {
     for (const multiples of results) {
-      printMultiples(multiples)
+      exports.printMultiples(multiples)
     }
   }
   console.log(`split: ${Date.now() - start}ms`)
-  const stats = fullNameStats(results, precision)
+  const stats = exports.fullNameStats(results, precision)
   console.log(`time: ${Date.now() - start}ms`)
   return stats
 }
 
 // runStatsTest({ verbose: true })
 
-module.exports = {
-  // docs: () => print(myself),
-  aboutMe: () => myself.aboutMe,
-  allAboutMe: () => myself,
-  rollDie,
-  rollDice,
-  countSides,
-  getShortNames,
-  getFullName,
-  generateMultiples,
-  printMultiples,
-  fullNameStats,
-  runStatsTest,
-}

@@ -1,5 +1,11 @@
-const dice = require('../utils/diceStats')
-const { range, zip, arrayify, last } = require('/.general')
+const {
+  sequences: {
+    range,
+    zip,
+    repeat,
+  }
+  diceStats: dice,
+} = require('../utils')
 
 const multipleNames = [
   'dubs',
@@ -49,8 +55,12 @@ const applyModifiers = (rolls, modifiers) => {
 }
 
 const stats = {}
-const play = (maxRounds = Infinity, totalScore = 0, modifiers = arrayify(0, 5)) => {
-  let locked = arrayify(false, 5)
+exports.play = (
+  maxRounds = Infinity,
+  totalScore = 0,
+  modifiers = repeat(0, 5)
+) => {
+  let locked = repeat(false, 5)
   let firstTen = true
   let firstTwelve = true
   let lockTwelves = false
@@ -86,6 +96,3 @@ const play = (maxRounds = Infinity, totalScore = 0, modifiers = arrayify(0, 5)) 
   }
 }
 
-module.exports = {
-  play,
-}
