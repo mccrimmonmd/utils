@@ -10,6 +10,8 @@ inoremap <C-PageUp> <C-PageDown>
 inoremap <C-PageDown> <C-PageUp>
 noremap <C-PageUp> <C-PageDown>
 noremap <C-PageDown> <C-PageUp>
+noremap <Leader>. :bn<CR>
+noremap <Leader>, :bp<CR>
 
 set relativenumber
 
