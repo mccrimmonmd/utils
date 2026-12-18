@@ -16,6 +16,7 @@ const parseDec = (strings) => new Uint8Array([...strings].map(Number))
 
 const setup = (key, N) => {
   const state = new WrappedBoundsArray(...range(256))
+  console.assert(state.length === 256)
   console.assert(state[state.length] === state[0])
   console.assert(state[-1] === state[state.length - 1])
   let j = 0
